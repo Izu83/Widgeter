@@ -50,6 +50,8 @@ GitHub builds and publishes releases by itself (`.github/workflows/release.yml`)
 
 3. Wait about 10 minutes. The **Actions** tab shows the build; when it's green, the release is on the Releases page with the installer, the portable `.exe`, the `.zip` and `latest.yml` (which the updater reads).
 
+If a release ever ends up without files (for example one made by hand on the website), open **Actions → Release → Run workflow** and type its tag. It builds the files and adds them to that release.
+
 Installed copies download the new version in the background, show a "Widgeter update ready" notification, and switch to it the next time Widgeter starts (or straight away from the tray menu).
 
 To build and upload from your own PC instead: make a token (github.com → Settings → Developer settings → Fine-grained tokens → this repository → Contents: read and write), then `$env:GH_TOKEN = "the token"; npm run release`. That makes a **draft** release you publish on GitHub.

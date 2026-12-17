@@ -1,8 +1,10 @@
-# Builds Widgeter on GitHub's Windows machines and publishes a release
-# whenever a version tag is pushed:
+# Builds Widgeter on GitHub's Windows machines and puts the files on a release.
 #
-#   git tag -a v1.0.1 -F notes.md     (the tag message becomes the release notes)
-#   git push origin v1.0.1
+# New version:  raise "version" in package.json, commit, push, then
+#               git tag -a v1.0.1 -F notes.md     (the tag message becomes the release notes)
+#               git push origin v1.0.1
+# Existing release without files (or to rebuild them):
+#               Actions → Release → Run workflow, and type its tag (v1.0.0).
 #
 # The files keep the same names in every release, so the website's buttons
 # (…/releases/latest/download/<file>) always download the newest version.
@@ -12,6 +14,11 @@ name: Release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build for, e.g. v1.0.0'
+        required: true
 
 permissions:
   contents: write
@@ -19,6 +26,8 @@ permissions:
 jobs:
   release:
     runs-on: windows-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
 
@@ -27,26 +36,31 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Check the version matches the tag
+        shell: bash
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$TAG" ]; then
+            echo "package.json says $version but the tag is $TAG" >&2
+            exit 1
+          fi
+
       - name: Install
         run: npm ci
 
       - name: Build the installer, portable .exe and .zip
         run: npx electron-builder --win --publish never
 
-      - name: Publish the release
+      - name: Publish the files
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="$GITHUB_REF_NAME"
-          git fetch --force origin "refs/tags/$tag:refs/tags/$tag"
-          git tag -l --format='%(contents)' "$tag" > notes.md
-          gh release create "$tag" \
-            --title "Widgeter ${tag#v}" \
-            --notes-file notes.md \
-            --latest \
-            dist/Widgeter-Setup.exe \
-            dist/Widgeter-Setup.exe.blockmap \
-            dist/latest.yml \
-            dist/Widgeter-Portable.exe \
-            dist/Widgeter-Windows.zip
+          files="dist/Widgeter-Setup.exe dist/Widgeter-Setup.exe.blockmap dist/latest.yml dist/Widgeter-Portable.exe dist/Widgeter-Windows.zip"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" $files --clobber
+          else
+            git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+            git tag -l --format='%(contents)' "$TAG" > notes.md
+            gh release create "$TAG" --title "Widgeter ${TAG#v}" --notes-file notes.md --latest $files
+          fi
