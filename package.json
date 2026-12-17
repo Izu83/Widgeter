@@ -13,10 +13,10 @@
     "art": "electron scripts/make-installer-art.js",
     "site": "node scripts/build-site.js",
     "readme-images": "electron scripts/make-readme-images.js",
-    "dist": "electron-builder --win nsis portable",
+    "dist": "electron-builder --win",
     "dist:installer": "electron-builder --win nsis",
     "dist:portable": "electron-builder --win portable",
-    "release": "electron-builder --win nsis portable --publish always"
+    "release": "electron-builder --win --publish always"
   },
   "build": {
     "appId": "app.widgeter.desktop",
@@ -42,13 +42,15 @@
     "win": {
       "target": [
         { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
+        { "target": "portable", "arch": ["x64"] },
+        { "target": "zip", "arch": ["x64"] }
       ],
       "icon": "build/icon.ico",
-      "executableName": "Widgeter"
+      "executableName": "Widgeter",
+      "artifactName": "Widgeter-Windows.${ext}"
     },
     "nsis": {
-      "artifactName": "Widgeter-Setup-${version}.exe",
+      "artifactName": "Widgeter-Setup.exe",
       "oneClick": false,
       "perMachine": false,
       "allowElevation": true,
@@ -71,7 +73,7 @@
       { "provider": "github", "owner": "Izu83", "repo": "Widgeter" }
     ],
     "portable": {
-      "artifactName": "Widgeter-Portable-${version}.exe",
+      "artifactName": "Widgeter-Portable.exe",
       "unpackDirName": "Widgeter"
     }
   },

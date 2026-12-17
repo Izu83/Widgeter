@@ -105,14 +105,15 @@
 
   const gh = `https://github.com/${repo}`;
   $$('[data-gh]').forEach(a => { a.href = gh + a.dataset.gh; });
-  $$('[data-dl]').forEach(a => { a.href = `${gh}/releases/latest`; });
+  // The download buttons already point straight at the files of the newest release
+  // (…/releases/latest/download/<file>), so a click downloads at once. Below only fills in version and sizes.
 
   fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } })
     .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
     .then(rel => {
       const version = String(rel.tag_name || '').replace(/^v/, '');
       const find = re => (rel.assets || []).find(a => re.test(a.name));
-      const files = { setup: find(/setup.*\.exe$/i), portable: find(/portable.*\.exe$/i) };
+      const files = { setup: find(/setup.*\.exe$/i), portable: find(/portable.*\.exe$/i), zip: find(/\.zip$/i) };
       if (version) $$('[data-version]').forEach(el => { el.textContent = version; });
       for (const [kind, asset] of Object.entries(files)) {
         if (!asset) continue;
@@ -120,5 +121,5 @@
         $$(`[data-size="${kind}"]`).forEach(el => { el.textContent = Math.round(asset.size / 1048576) + ' MB'; });
       }
     })
-    .catch(() => {}); // the links already point at the latest release page
+    .catch(() => {}); // the links work anyway; only the version and sizes stay as printed
 })();

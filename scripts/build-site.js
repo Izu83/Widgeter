@@ -54,8 +54,9 @@ ${items.map(([type, d]) => `            <li class="${d.w > d.h * 1.5 ? 'wide' : 
 const mb = file => {
   try { return Math.round(fs.statSync(path.join(ROOT, 'dist', file)).size / 1048576) + ' MB'; } catch { return null; }
 };
-const setupSize = mb(`Widgeter-Setup-${pkg.version}.exe`);
-const portableSize = mb(`Widgeter-Portable-${pkg.version}.exe`);
+const setupSize = mb('Widgeter-Setup.exe');
+const portableSize = mb('Widgeter-Portable.exe');
+const zipSize = mb('Widgeter-Windows.zip');
 
 let html = fs.readFileSync(path.join(DOCS, 'index.html'), 'utf8');
 const between = (name, content) => {
@@ -68,6 +69,7 @@ between('count', String(Object.keys(WIDGETS).length));
 html = html.replace(/data-version>[^<]*</g, `data-version>${pkg.version}<`);
 if (setupSize) html = html.replace(/data-size="setup">[^<]*</g, `data-size="setup">${setupSize}<`);
 if (portableSize) html = html.replace(/data-size="portable">[^<]*</g, `data-size="portable">${portableSize}<`);
+if (zipSize) html = html.replace(/data-size="zip">[^<]*</g, `data-size="zip">${zipSize}<`);
 fs.writeFileSync(path.join(DOCS, 'index.html'), html);
 
 // 4. Theme colours for the picker and wallpaper.

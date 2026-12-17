@@ -1,0 +1,52 @@
+# Builds Widgeter on GitHub's Windows machines and publishes a release
+# whenever a version tag is pushed:
+#
+#   git tag -a v1.0.1 -F notes.md     (the tag message becomes the release notes)
+#   git push origin v1.0.1
+#
+# The files keep the same names in every release, so the website's buttons
+# (…/releases/latest/download/<file>) always download the newest version.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build the installer, portable .exe and .zip
+        run: npx electron-builder --win --publish never
+
+      - name: Publish the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          git fetch --force origin "refs/tags/$tag:refs/tags/$tag"
+          git tag -l --format='%(contents)' "$tag" > notes.md
+          gh release create "$tag" \
+            --title "Widgeter ${tag#v}" \
+            --notes-file notes.md \
+            --latest \
+            dist/Widgeter-Setup.exe \
+            dist/Widgeter-Setup.exe.blockmap \
+            dist/latest.yml \
+            dist/Widgeter-Portable.exe \
+            dist/Widgeter-Windows.zip

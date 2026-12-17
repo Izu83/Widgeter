@@ -4,12 +4,13 @@ Everything below is free except code signing, which is optional.
 
 ## What a build makes
 
-`npm run dist` writes two files to `dist\`:
+`npm run dist` writes three files to `dist\`. Their names have no version number, so the website's buttons can always link to `…/releases/latest/download/<file>` and download the newest one directly:
 
 | File | For |
 | --- | --- |
-| `Widgeter-Setup-1.0.0.exe` | The installer. Lets people pick "just me" or "everyone" and the folder, adds a Start menu entry, starts Widgeter when it finishes, and updates itself later. Its uninstaller takes Widgeter out of startup and asks before deleting the user's widgets, photos and settings. |
-| `Widgeter-Portable-1.0.0.exe` | One file, nothing installed. Doesn't update itself. |
+| `Widgeter-Setup.exe` | The installer. Lets people pick "just me" or "everyone" and the folder, adds a Start menu entry, starts Widgeter when it finishes, and updates itself later. Its uninstaller takes Widgeter out of startup and asks before deleting the user's widgets, photos and settings. |
+| `Widgeter-Portable.exe` | One file, nothing installed. Doesn't update itself. |
+| `Widgeter-Windows.zip` | The app folder zipped, nothing installed: unzip and run `Widgeter.exe`. |
 
 The installer's pictures come from `npm run art` (`build\installerSidebar.bmp`, `uninstallerSidebar.bmp`, `installerHeader.bmp`), the icon from `npm run icons` (`build\icon.ico`), and the licence page from `LICENSE.txt`.
 
@@ -37,18 +38,21 @@ Without this the app still works; Settings → About just says updates aren't se
 
 ## 3. Release a version
 
-1. Create a GitHub token with permission to write releases (github.com → Settings → Developer settings → Fine-grained tokens → this repository → Contents: read and write).
-2. In PowerShell:
+GitHub builds and publishes releases by itself (`.github/workflows/release.yml`). No token needed.
+
+1. Raise `"version"` in `package.json` (1.0.1, 1.1.0, …), commit and push.
+2. Write what changed in a text file, then tag the version with it and push the tag:
 
    ```powershell
-   $env:GH_TOKEN = "the token"
-   npm run release
+   git tag -a v1.0.1 -F notes.md
+   git push origin v1.0.1
    ```
 
-   This builds both files and uploads them, with `latest.yml` (which the updater reads), to a **draft** release on GitHub.
-3. On GitHub, open Releases, write a few lines about what changed, and press **Publish release**.
+3. Wait about 10 minutes. The **Actions** tab shows the build; when it's green, the release is on the Releases page with the installer, the portable `.exe`, the `.zip` and `latest.yml` (which the updater reads).
 
-For the next version, raise `"version"` in `package.json` (1.0.1, 1.1.0, …) and repeat step 3. Installed copies download it in the background, show a "Widgeter update ready" notification, and switch to it the next time Widgeter starts (or straight away from the tray menu).
+Installed copies download the new version in the background, show a "Widgeter update ready" notification, and switch to it the next time Widgeter starts (or straight away from the tray menu).
+
+To build and upload from your own PC instead: make a token (github.com → Settings → Developer settings → Fine-grained tokens → this repository → Contents: read and write), then `$env:GH_TOKEN = "the token"; npm run release`. That makes a **draft** release you publish on GitHub.
 
 ## 4. Put the download site online
 

@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Izu83/Widgeter/releases/latest"><b>Download for Windows &rarr;</b></a>
+  <a href="https://github.com/Izu83/Widgeter/releases/latest/download/Widgeter-Setup.exe"><b>Download for Windows &rarr;</b></a>
   &nbsp;·&nbsp;
   <a href="https://izu83.github.io/Widgeter/"><b>Try the widgets in your browser &rarr;</b></a>
 </p>
@@ -120,12 +120,13 @@ Right-click a widget → **Size** to resize just that one, or set one size for a
 
 <h2><a name="download"></a><img src="assets/readme/headers/download.svg" alt="Download" width="100%"></h2>
 
-Get it from the [latest release](https://github.com/Izu83/Widgeter/releases/latest). Needs Windows 10 or 11, 64-bit.
+Click a file name to download it straight away, or see all versions on the [releases page](https://github.com/Izu83/Widgeter/releases). Needs Windows 10 or 11, 64-bit.
 
 | File | What it is |
 |---|---|
-| `Widgeter-Setup-x.y.z.exe` | **The installer, best for most people.** Choose "just me" or "everyone" and the folder. It adds Widgeter to the Start menu, can start it with Windows, and keeps it up to date. |
-| `Widgeter-Portable-x.y.z.exe` | One file, nothing installed. Keep it in any folder or on a USB stick. It doesn't update itself. |
+| [`Widgeter-Setup.exe`](https://github.com/Izu83/Widgeter/releases/latest/download/Widgeter-Setup.exe) | **The installer, best for most people.** Choose "just me" or "everyone" and the folder. It adds Widgeter to the Start menu, can start it with Windows, and keeps it up to date. |
+| [`Widgeter-Portable.exe`](https://github.com/Izu83/Widgeter/releases/latest/download/Widgeter-Portable.exe) | One file, nothing installed. Keep it in any folder or on a USB stick. It doesn't update itself. |
+| [`Widgeter-Windows.zip`](https://github.com/Izu83/Widgeter/releases/latest/download/Widgeter-Windows.zip) | The whole app folder, nothing installed. Unzip it anywhere and run `Widgeter.exe`. |
 
 **The first time you open it**, Windows may say *"Windows protected your PC"*. That's SmartScreen being careful with apps that aren't code-signed yet. Click **More info**, then **Run anyway**.
 
@@ -171,8 +172,8 @@ npm start
 | Command | What it does |
 |---|---|
 | `npm start` | Run Widgeter from the source |
-| `npm run dist` | Build the installer and the portable `.exe` into `dist\` |
-| `npm run release` | Build and upload both to a draft GitHub release (needs `GH_TOKEN`) |
+| `npm run dist` | Build the installer, the portable `.exe` and the `.zip` into `dist\` |
+| `npm run release` | Build and upload them to a draft GitHub release (needs `GH_TOKEN`) |
 | `npm run icons` | Redraw the app icon, tray icons and `build\icon.ico` |
 | `npm run art` | Redraw the installer's sidebar and header pictures |
 | `npm run site` | Refresh the download site in `docs\` from the app |

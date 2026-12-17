@@ -270,3 +270,10 @@ code { font-family: Consolas, "Cascadia Mono", monospace; font-size: .92em; }
   .btn, .swatches button, .wallpaper * { transition: none; }
   .btn:hover { transform: none; }
 }
+
+/* hero download alternatives, and the portable option's two buttons */
+.alt { color: var(--ink-2); font-size: var(--t-small); }
+.alt .link { color: var(--ink); }
+.option .btnrow { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.option .btnrow .btn { margin-top: 0; }
+
