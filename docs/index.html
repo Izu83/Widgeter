@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Widgeter: free, cozy desktop widgets for Windows</title>
+  <meta name="description" content="Clocks, weather, notes, music and monitor brightness, pinned to your Windows desktop. Free, no account, no subscription.">
+  <!-- Where the download buttons look for releases. Empty: worked out from the github.io address. -->
+  <meta name="widgeter-repo" content="Izu83/Widgeter">
+  <meta property="og:title" content="Widgeter: free desktop widgets for Windows">
+  <meta property="og:description" content="Cozy glass widgets for your desktop. Free, no account, no subscription.">
+  <meta property="og:image" content="icon.png">
+  <meta name="theme-color" content="#0d0e12">
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="site.css">
+  <script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="bar">
+    <a class="brand" href="#top"><img src="icon.png" alt="" width="28" height="28">Widgeter</a>
+    <nav aria-label="Sections">
+      <a href="#widgets">Widgets</a>
+      <a href="#brightness">Brightness</a>
+      <a href="#free">Free</a>
+      <a href="#faq">Questions</a>
+      <a href="https://github.com" data-gh="">GitHub</a>
+    </nav>
+    <a class="btn small" href="#download">Download</a>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="hero-text">
+        <h1>Cozy widgets for your desktop</h1>
+        <p class="lede">Clocks, weather, notes, music and monitor brightness, pinned to your wallpaper behind your windows. Free for Windows, with no account and no subscription.</p>
+        <div class="actions">
+          <a class="btn" href="#download" data-dl="setup">Download for Windows</a>
+          <a class="link" href="#download" data-dl="portable">or the portable .exe</a>
+        </div>
+        <p class="meta">Version <span data-version>1.0.0</span> · Windows 10 and 11, 64-bit</p>
+      </div>
+
+      <fieldset class="picker">
+          <legend>Try a theme on these widgets</legend>
+          <div class="swatches" id="swatches">
+            <button type="button" aria-pressed="true" data-theme="mix"><i style="--a:#2c3c96;--b:#d9a83c"></i>Mixed</button>
+          </div>
+      </fieldset>
+
+      <figure class="desk" data-ui aria-label="Widgeter widgets on a desktop wallpaper, running live">
+        <svg class="wallpaper" viewBox="0 0 800 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <rect class="wp-sky" width="800" height="800"/>
+          <circle class="wp-moon" cx="610" cy="190" r="70"/>
+          <path class="wp-h1" d="M0 520 C 120 450 220 470 330 510 S 560 430 800 470 V800 H0Z"/>
+          <path class="wp-h2" d="M0 610 C 150 560 260 600 400 590 S 640 540 800 580 V800 H0Z"/>
+          <path class="wp-h3" d="M0 700 C 180 660 330 700 470 690 S 700 650 800 670 V800 H0Z"/>
+        </svg>
+        <div class="board" id="board">
+          <div class="wf wide" data-type="clock-cal" data-theme="dusk"><iframe title="Clock and calendar widget" tabindex="-1" width="464" height="238"></iframe></div>
+          <div class="wf" data-type="weather-small" data-theme="lagoon"><iframe title="Weather widget" tabindex="-1" width="238" height="238"></iframe></div>
+          <div class="wf" data-type="wordclock" data-theme="midnight"><iframe title="Word clock widget" tabindex="-1" width="238" height="238"></iframe></div>
+          <div class="wf" data-type="brightness" data-theme="amethyst"><iframe title="Monitor brightness widget" tabindex="-1" width="238" height="238"></iframe></div>
+          <div class="wf" data-type="breathe" data-theme="dusk"><iframe title="Breathing exercise widget" tabindex="-1" width="238" height="238"></iframe></div>
+          <div class="wf wide" data-type="media" data-theme="auto"><iframe title="Now playing widget" tabindex="-1" width="464" height="238"></iframe></div>
+          <div class="wf" data-type="note" data-theme="honey"><iframe title="Sticky note widget" tabindex="-1" width="238" height="238"></iframe></div>
+          <div class="wf two-only" data-type="analog" data-theme="ember"><iframe title="Analog clock widget" tabindex="-1" width="238" height="238"></iframe></div>
+        </div>
+      </figure>
+    </section>
+
+    <section class="widgets" id="widgets">
+      <div class="side">
+        <h2 data-rise><!-- count:start -->32<!-- count:end --> free widgets</h2>
+        <p data-rise>Add them from the Widgeter window, give each one its own colour, and drag them anywhere on your desktop. They snap neatly to each other and stay put behind your apps.</p>
+        <p class="note" data-rise>Every widget on this page is the real thing, running in your browser on sample data.</p>
+      </div>
+      <div class="cats">
+        <!-- gallery:start -->
+        <div class="cat" data-rise>
+          <h3>Time &amp; date <span>ten</span></h3>
+          <ul class="grid">
+            <li class="wide"><div class="wf wide" data-type="clock-cal" data-theme="dusk"><iframe title="Clock &amp; calendar widget, running live" tabindex="-1" loading="lazy" width="464" height="238"></iframe></div><p><b>Clock &amp; calendar</b> Big time, date and the next few weeks</p></li>
+            <li class=""><div class="wf" data-type="clock" data-theme="lagoon"><iframe title="Clock widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>Clock</b> Just the time, nice and big</p></li>
+            <li class=""><div class="wf" data-type="analog" data-theme="midnight"><iframe title="Analog clock widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>Analog clock</b> Smooth sweeping hands</p></li>
+            <li class=""><div class="wf" data-type="date" data-theme="amethyst"><iframe title="Date widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>Date</b> Today, tear-off calendar style</p></li>
+            <li class=""><div class="wf" data-type="calendar" data-theme="moss"><iframe title="Month widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>Month</b> The whole month at a glance</p></li>
+            <li class="wide"><div class="wf wide" data-type="world" data-theme="ember"><iframe title="World clocks widget, running live" tabindex="-1" loading="lazy" width="464" height="238"></iframe></div><p><b>World clocks</b> Three cities, side by side</p></li>
+            <li class=""><div class="wf" data-type="countdown" data-theme="sakura"><iframe title="Countdown widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>Countdown</b> Days until something good</p></li>
+            <li class=""><div class="wf" data-type="progress" data-theme="honey"><iframe title="Progress widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>Progress</b> How much of the day and year is gone</p></li>
+            <li class=""><div class="wf" data-type="wordclock" data-theme="midnight"><iframe title="Word clock widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>Word clock</b> The time, spelled out in letters</p></li>
+            <li class="wide"><div class="wf wide" data-type="year" data-theme="dusk"><iframe title="Year in dots widget, running live" tabindex="-1" loading="lazy" width="464" height="238"></iframe></div><p><b>Year in dots</b> Every day of the year, one dot each</p></li>
+          </ul>
+        </div>
+
+        <div class="cat" data-rise>
+          <h3>Weather &amp; sky <span>five</span></h3>
+          <ul class="grid">
+            <li class="wide"><div class="wf wide" data-type="weather" data-theme="lagoon"><iframe title="Weather widget, running live" tabindex="-1" loading="lazy" width="464" height="238"></iframe></div><p><b>Weather</b> Now, plus daily or hourly forecast</p></li>
+            <li class=""><div class="wf" data-type="weather-small" data-theme="midnight"><iframe title="Weather mini widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>Weather mini</b> Current conditions at a glance</p></li>
+            <li class=""><div class="wf" data-type="sun" data-theme="amethyst"><iframe title="Sun &amp; moon widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>Sun &amp; moon</b> Sunrise, sunset and tonight’s moon</p></li>
+            <li class="wide"><div class="wf wide" data-type="temps" data-theme="moss"><iframe title="Next 24 hours widget, running live" tabindex="-1" loading="lazy" width="464" height="238"></iframe></div><p><b>Next 24 hours</b> Temperature curve and chance of rain</p></li>
+            <li class=""><div class="wf" data-type="air" data-theme="ember"><iframe title="Air &amp; UV widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>Air &amp; UV</b> Air quality and today’s UV index</p></li>
+          </ul>
+        </div>
+
+        <div class="cat" data-rise>
+          <h3>Personal <span>ten</span></h3>
+          <ul class="grid">
+            <li class=""><div class="wf" data-type="note" data-theme="honey"><iframe title="Sticky note widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>Sticky note</b> A little note to yourself</p></li>
+            <li class=""><div class="wf" data-type="photo" data-theme="sakura"><iframe title="Photo widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>Photo</b> A picture you love</p></li>
+            <li class="wide"><div class="wf wide" data-type="photo-wide" data-theme="honey"><iframe title="Photo (wide) widget, running live" tabindex="-1" loading="lazy" width="464" height="238"></iframe></div><p><b>Photo (wide)</b> A bigger picture you love</p></li>
+            <li class="wide"><div class="wf wide" data-type="quote" data-theme="midnight"><iframe title="Daily words widget, running live" tabindex="-1" loading="lazy" width="464" height="238"></iframe></div><p><b>Daily words</b> A gentle thought, new every day</p></li>
+            <li class=""><div class="wf" data-type="focus" data-theme="dusk"><iframe title="Focus timer widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>Focus timer</b> Pomodoro with soft breaks</p></li>
+            <li class=""><div class="wf" data-type="todo" data-theme="lagoon"><iframe title="To-do widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>To-do</b> A short list you can tick off</p></li>
+            <li class=""><div class="wf" data-type="water" data-theme="lagoon"><iframe title="Hydration widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>Hydration</b> Count your glasses of water</p></li>
+            <li class=""><div class="wf" data-type="breathe" data-theme="dusk"><iframe title="Breathe widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>Breathe</b> A calm breathing guide</p></li>
+            <li class=""><div class="wf" data-type="shortcuts" data-theme="midnight"><iframe title="App shortcuts widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>App shortcuts</b> Four apps, one click away</p></li>
+            <li class="wide"><div class="wf wide" data-type="shortcuts-wide" data-theme="amethyst"><iframe title="App shortcuts (wide) widget, running live" tabindex="-1" loading="lazy" width="464" height="238"></iframe></div><p><b>App shortcuts (wide)</b> Eight apps, so your desktop can stay icon-free</p></li>
+          </ul>
+        </div>
+
+        <div class="cat" data-rise>
+          <h3>Music, controls &amp; system <span>seven</span></h3>
+          <ul class="grid">
+            <li class="wide"><div class="wf wide" data-type="media" data-theme="auto"><iframe title="Now playing widget, running live" tabindex="-1" loading="lazy" width="464" height="238"></iframe></div><p><b>Now playing</b> Spotify, browsers, any app that plays</p></li>
+            <li class=""><div class="wf" data-type="system" data-theme="moss"><iframe title="System widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>System</b> CPU, memory, GPU and disk</p></li>
+            <li class=""><div class="wf" data-type="network" data-theme="ember"><iframe title="Network widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>Network</b> Live download and upload speed</p></li>
+            <li class=""><div class="wf" data-type="devices" data-theme="sakura"><iframe title="Batteries widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>Batteries</b> Bluetooth headphones, mice, keyboards</p></li>
+            <li class=""><div class="wf" data-type="brightness" data-theme="honey"><iframe title="Brightness widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>Brightness</b> A slider for each of your monitors</p></li>
+            <li class=""><div class="wf" data-type="volume" data-theme="midnight"><iframe title="Volume widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>Volume</b> Master volume and mute</p></li>
+            <li class=""><div class="wf" data-type="storage" data-theme="dusk"><iframe title="Storage widget, running live" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><p><b>Storage</b> How full each drive is</p></li>
+          </ul>
+        </div>
+        <!-- gallery:end -->
+      </div>
+    </section>
+
+    <section class="bright" id="brightness">
+      <div class="bright-text">
+        <h2 data-rise>Brightness for every monitor</h2>
+        <p data-rise>Slide each screen brighter or dimmer right from your desktop, instead of hunting for buttons under the bezel. Widgeter talks to monitors over DDC/CI, and gently dims the ones that don’t listen.</p>
+        <ul data-rise>
+          <li>Link the sliders to move every screen together.</li>
+          <li>Finds monitors as you plug them in.</li>
+          <li>Volume gets the same treatment, with one-click mute.</li>
+        </ul>
+      </div>
+      <figure class="bright-fig" data-rise>
+        <div class="pair">
+          <div class="wf" data-type="brightness" data-theme="dusk"><iframe title="Brightness widget" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div>
+          <div class="wf" data-type="volume" data-theme="amethyst"><iframe title="Volume widget" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div>
+        </div>
+        <figcaption>Brightness and Volume. Try dragging the sliders.</figcaption>
+      </figure>
+    </section>
+
+    <section class="sizes" id="sizes">
+      <div class="sizes-head">
+        <h2 data-rise>Four sizes, tiny to large</h2>
+        <p data-rise>Right-click any widget to make it smaller or bigger, or pick one size for all of them in Settings. Tiny is about two thirds of Normal, for a desktop that stays mostly wallpaper.</p>
+      </div>
+      <ol class="ladder" data-rise>
+        <li style="--z:.7"><div class="wf" data-type="clock" data-theme="moss"><iframe title="Clock widget, tiny" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><span>Tiny</span></li>
+        <li style="--z:.85"><div class="wf" data-type="clock" data-theme="lagoon"><iframe title="Clock widget, small" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><span>Small</span></li>
+        <li style="--z:1"><div class="wf" data-type="clock" data-theme="sakura"><iframe title="Clock widget, normal" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><span>Normal</span></li>
+        <li style="--z:1.15"><div class="wf" data-type="clock" data-theme="ember"><iframe title="Clock widget, large" tabindex="-1" loading="lazy" width="238" height="238"></iframe></div><span>Large</span></li>
+      </ol>
+    </section>
+
+    <section class="free" id="free">
+      <h2 data-rise>Free. No account. No catch.</h2>
+      <p class="statement" data-rise>Widgeter costs nothing and asks for nothing: no sign-up, no subscription, no ads, no tracking. Your widgets, notes and photos stay on your PC.</p>
+      <dl class="facts" data-rise>
+        <div><dt>Weather</dt><dd>From Open-Meteo, a free and open weather service. You type your town; nothing is detected behind your back.</dd></div>
+        <div><dt>Updates</dt><dd>The installed app checks for new versions on its own and updates quietly the next time it starts.</dd></div>
+        <div><dt>Open source</dt><dd>MIT licensed. Every line is on GitHub to read, fork or improve.</dd></div>
+        <div><dt>Leaves cleanly</dt><dd>The uninstaller removes it from startup and asks before deleting your widgets.</dd></div>
+      </dl>
+    </section>
+
+    <section class="download" id="download">
+      <h2 data-rise>Download Widgeter</h2>
+      <div class="options">
+        <div class="option" data-rise>
+          <h3>Installer</h3>
+          <p class="file">Widgeter-Setup-<span data-version>1.0.0</span>.exe · <span data-size="setup">109 MB</span></p>
+          <p>Adds Widgeter to the Start menu, can start with Windows, and keeps itself up to date. Best for most people.</p>
+          <a class="btn" href="#download" data-dl="setup">Download installer</a>
+        </div>
+        <div class="option" data-rise>
+          <h3>Portable</h3>
+          <p class="file">Widgeter-Portable-<span data-version>1.0.0</span>.exe · <span data-size="portable">99 MB</span></p>
+          <p>One file and nothing installed. Keep it in any folder or on a USB stick. Updates are up to you.</p>
+          <a class="btn quiet" href="#download" data-dl="portable">Download portable</a>
+        </div>
+      </div>
+      <div class="first" data-rise>
+        <h3>The first time you open it</h3>
+        <ol>
+          <li>Windows may say <q>Windows protected your PC</q>. That’s SmartScreen being careful with apps that aren’t code-signed yet.</li>
+          <li>Click <b>More info</b>, then <b>Run anyway</b>.</li>
+          <li>Widgeter opens. Pick a few widgets and they land on your desktop.</li>
+        </ol>
+        <p class="req">Needs Windows 10 or 11, 64-bit. <a href="https://github.com" data-gh="/releases">All versions and release notes</a></p>
+      </div>
+    </section>
+
+    <section class="faq" id="faq">
+      <h2 data-rise>Questions, answered</h2>
+      <div class="qs">
+        <details data-rise>
+          <summary>Will it slow my PC down?</summary>
+          <p>Widgets are small pages that update at most once a second and sit idle the rest of the time. If you want even less going on, turn on Calm mode in Settings to stop their slow background animation.</p>
+        </details>
+        <details data-rise>
+          <summary>Where are my widgets and settings kept?</summary>
+          <p>On your PC only, in <code>%APPDATA%\Widgeter</code>. Settings → About has a button that opens the folder.</p>
+        </details>
+        <details data-rise>
+          <summary>Why does Windows warn me before it runs?</summary>
+          <p>SmartScreen warns about apps that aren’t signed with a paid certificate, or that few people have downloaded yet. The code is open on GitHub if you’d like to check it, or build it yourself.</p>
+        </details>
+        <details data-rise>
+          <summary>My monitor’s brightness doesn’t change</summary>
+          <p>Turn on DDC/CI in the monitor’s own on-screen menu. Monitors that can’t be controlled are dimmed with a soft dark layer instead; they show a small moon in the widget.</p>
+        </details>
+        <details data-rise>
+          <summary>Can I hide the widgets for a while?</summary>
+          <p>Right-click the Widgeter icon in the tray and untick Show widgets. Lock positions stops them being dragged by accident.</p>
+        </details>
+        <details data-rise>
+          <summary>How do I uninstall it?</summary>
+          <p>Settings → Apps → Installed apps → Widgeter → Uninstall. It asks whether to keep your widgets in case you come back. For the portable version, quit it from the tray and delete the file.</p>
+        </details>
+        <details data-rise>
+          <summary>Is there a Mac or Linux version?</summary>
+          <p>No. Pinning to the desktop, monitor brightness and the music widget all use Windows features, so Widgeter is made for Windows 10 and 11.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p class="wordmark" aria-hidden="true">Widgeter</p>
+    <div class="foot-row">
+      <p>Free desktop widgets for Windows. MIT licensed.</p>
+      <nav aria-label="Project">
+        <a href="https://github.com" data-gh="">Source code</a>
+        <a href="https://github.com" data-gh="/releases">Releases</a>
+        <a href="https://github.com" data-gh="/issues">Report a problem</a>
+      </nav>
+    </div>
+    <p class="credit">Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Windows is a trademark of Microsoft; Widgeter is not affiliated with Microsoft.</p>
+  </footer>
+
+  <script src="themes.js"></script>
+  <script src="site.js"></script>
+</body>
+</html>

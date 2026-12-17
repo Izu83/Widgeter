@@ -1,0 +1,88 @@
+{
+  "name": "widgeter",
+  "productName": "Widgeter",
+  "version": "1.0.0",
+  "description": "Cozy, glassy desktop widgets for Windows. Free forever.",
+  "main": "src/main/main.js",
+  "author": "Widgeter",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "icons": "node scripts/make-icons.js",
+    "art": "electron scripts/make-installer-art.js",
+    "site": "node scripts/build-site.js",
+    "dist": "electron-builder --win nsis portable",
+    "dist:installer": "electron-builder --win nsis",
+    "dist:portable": "electron-builder --win portable",
+    "release": "electron-builder --win nsis portable --publish always"
+  },
+  "build": {
+    "appId": "app.widgeter.desktop",
+    "productName": "Widgeter",
+    "copyright": "Copyright © 2026 Widgeter",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "src/main/services/*.ps1",
+      "node_modules/koffi/**"
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "icon": "build/icon.ico",
+      "executableName": "Widgeter"
+    },
+    "nsis": {
+      "artifactName": "Widgeter-Setup-${version}.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": false,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Widgeter",
+      "uninstallDisplayName": "Widgeter",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "license": "LICENSE.txt",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "uninstallerSidebar": "build/uninstallerSidebar.bmp",
+      "installerHeader": "build/installerHeader.bmp",
+      "include": "build/installer.nsh"
+    },
+    "publish": [
+      { "provider": "github", "owner": "Izu83", "repo": "Widgeter" }
+    ],
+    "portable": {
+      "artifactName": "Widgeter-Portable-${version}.exe",
+      "unpackDirName": "Widgeter"
+    }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11",
+    "koffi": "^3.5.0"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "allowScripts": {
+    "koffi@3.5.0": true,
+    "electron-winstaller@5.4.0": true
+  }
+}

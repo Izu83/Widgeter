@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src 'self'">
+  <title>Widgeter</title>
+  <link rel="stylesheet" href="manager.css">
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <header class="titlebar"><img src="../../assets/icon.png" alt=""><span>Widgeter</span></header>
+
+  <div class="shell">
+    <nav class="side">
+      <button class="nav active" data-section="gallery">
+        <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="7.5" rx="2.5"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2.5"/><path d="M16.75 13.5v6.5M13.5 16.75H20"/></svg>
+        Add widgets</button>
+      <button class="nav" data-section="mine">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg>
+        On your desktop <span class="count" id="mineCount"></span></button>
+      <button class="nav" data-section="settings">
+        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
+        Settings</button>
+      <div class="side-foot">
+        <div class="free">Free forever.<br><span>No account, no subscription.</span></div>
+        <div class="ver" id="version"></div>
+      </div>
+    </nav>
+
+    <main class="main">
+      <!-- gallery -->
+      <section id="gallery" class="section active">
+        <div class="head">
+          <h1>Make your desktop cozy</h1>
+          <p>Pick a theme, add it, then drag it anywhere. Widgets snap to each other and stay behind your apps. Right-click any widget for options.</p>
+        </div>
+        <div id="galleryGrid"></div>
+      </section>
+
+      <!-- my widgets -->
+      <section id="mine" class="section">
+        <div class="head row-between">
+          <div>
+            <h1>On your desktop</h1>
+            <p>Change themes or remove widgets. You can also right-click a widget directly.</p>
+          </div>
+          <div class="actions">
+            <button class="ghost" id="resetLayout">Tidy up layout</button>
+            <button class="ghost" id="toggleHidden"></button>
+          </div>
+        </div>
+        <div class="mine" id="mineList"></div>
+      </section>
+
+      <!-- settings -->
+      <section id="settings" class="section">
+        <div class="head"><h1>Settings</h1><p>Applies to all widgets.</p></div>
+
+        <div class="group">
+          <div class="group-title">Weather</div>
+          <div class="setting col">
+            <div class="label">Location<small id="locNow">Not set</small></div>
+            <div class="search">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+              <input id="locInput" type="text" placeholder="Search for your city…" autocomplete="off">
+            </div>
+            <div class="results" id="locResults"></div>
+          </div>
+          <div class="setting">
+            <div class="label">Temperature</div>
+            <div class="seg" data-key="units"><button data-v="c">°C</button><button data-v="f">°F</button></div>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">Time &amp; date</div>
+          <div class="setting">
+            <div class="label">Clock</div>
+            <div class="seg" data-key="clock24"><button data-v="true">24-hour</button><button data-v="false">12-hour</button></div>
+          </div>
+          <div class="setting">
+            <div class="label">Week starts on</div>
+            <div class="seg" data-key="weekStartsMonday"><button data-v="true">Monday</button><button data-v="false">Sunday</button></div>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">Look &amp; feel</div>
+          <div class="setting">
+            <div class="label">Widget size<small>For all widgets. Each one can also be resized on its own (right-click → Size).</small></div>
+            <div class="seg" data-key="scale"><button data-v="0.7">Tiny</button><button data-v="0.85">Small</button><button data-v="1">Normal</button><button data-v="1.15">Large</button></div>
+          </div>
+          <div class="setting">
+            <div class="label">Default theme<small>Used for new widgets</small></div>
+            <div class="swatches" id="defaultTheme"></div>
+          </div>
+          <div class="setting">
+            <div class="label">Calm mode<small>Stops the slow background animation</small></div>
+            <label class="toggle"><input type="checkbox" data-key="reduceMotion"><i></i></label>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">Behaviour</div>
+          <div class="setting">
+            <div class="label">Lock positions<small>Prevents accidental dragging</small></div>
+            <label class="toggle"><input type="checkbox" data-key="lockPositions"><i></i></label>
+          </div>
+          <div class="setting">
+            <div class="label">Start with Windows<small id="startupNote"></small></div>
+            <label class="toggle"><input type="checkbox" data-key="launchAtStartup"><i></i></label>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">About</div>
+          <div class="setting">
+            <div class="label">Widgeter <span id="aboutVersion"></span><small id="updateNote"></small></div>
+            <button class="ghost" id="updateBtn">Check for updates</button>
+          </div>
+          <div class="setting">
+            <div class="label">Your data<small>Widgets, photos and settings stay on this PC. Nothing is uploaded.</small></div>
+            <div class="btnrow"><button class="ghost" id="openData">Open folder</button><button class="ghost" id="openLogs">Logs</button></div>
+          </div>
+          <div class="setting">
+            <div class="label">Credits<small>Weather, air quality and place search by Open-Meteo.com (CC BY 4.0). Made with Electron.</small></div>
+            <button class="ghost" id="openMeteo">Open-Meteo</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="../shared/catalog.js"></script>
+  <script src="manager.js"></script>
+</body>
+</html>
