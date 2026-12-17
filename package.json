@@ -12,6 +12,7 @@
     "icons": "node scripts/make-icons.js",
     "art": "electron scripts/make-installer-art.js",
     "site": "node scripts/build-site.js",
+    "readme-images": "electron scripts/make-readme-images.js",
     "dist": "electron-builder --win nsis portable",
     "dist:installer": "electron-builder --win nsis",
     "dist:portable": "electron-builder --win portable",
@@ -28,6 +29,7 @@
     "files": [
       "src/**/*",
       "assets/**/*",
+      "!assets/readme/**",
       "package.json"
     ],
     "asarUnpack": [
