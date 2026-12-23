@@ -15,7 +15,8 @@
 
   const DEMO = {
     weather: {
-      location: 'Your city', temp: 7, feels: 4, code: 2, isDay: true, high: 9, low: 3,
+      location: 'Your city', temp: 7, feels: 4, code: 2, isDay: true, high: 9, low: 3, units: 'c',
+      wind: 18, windUnit: 'km/h', windDir: 225, gusts: 31, humidity: 58, pressure: 1016, clouds: 46, visibility: 18200, rainToday: 2.4,
       air: { aqi: 27, usAqi: 41, pm25: 8, pm10: 14, ozone: 52, uv: 2.4 },
       next24: Array.from({ length: 25 }, (_, i) => {
         const t = new Date(Date.now() + i * 36e5);
@@ -42,6 +43,11 @@
     media: { active: true, title: 'Rain on the Window', artist: 'Slow Sundays', appName: 'Spotify', status: 4, position: 74, duration: 196, updated: Date.now(), thumb: demoArt() },
     system: {
       cpu: 23, ram: 61, ramUsedGB: 19.5, ramTotalGB: 32, disk: 41, uptime: 11520, gpu: { temp: 46 },
+      history: Array.from({ length: 60 }, (_, i) => ({
+        cpu: Math.round(24 + 12 * Math.sin(i / 5) + 9 * Math.sin(i / 1.9) + (i > 34 && i < 43 ? 30 : 0)),
+        ram: Math.round(57 + i / 15 + 2 * Math.sin(i / 7)),
+        gpu: Math.round(31 + 16 * Math.sin(i / 8 + 1) + 6 * Math.sin(i / 2.3)),
+      })),
       drives: [
         { letter: 'C:', label: '', totalGB: 476.9, freeGB: 201.2, used: 58 },
         { letter: 'D:', label: 'Games', totalGB: 931.5, freeGB: 96.4, used: 90 },
@@ -67,6 +73,55 @@
       { name: 'MX Anywhere Mouse', battery: 18, connected: true },
       { name: 'Xbox Controller', battery: 42, connected: false },
     ],
+    mic: { volume: 74, muted: false, device: 'Microphone' },
+    awake: { on: false, until: null },
+    clipboard: { items: [
+      { id: 4, text: 'See you at the café at half past six!' }, { id: 3, text: 'https://izu83.github.io/Widgeter/' },
+      { id: 2, text: 'Two cups flour, one cup oat milk, a pinch of salt' }, { id: 1, text: '#3f7f8c' },
+    ] },
+    topapps: { apps: [{ name: 'Browser', mb: 2380 }, { name: 'Code editor', mb: 1240 }, { name: 'Music', mb: 520 }, { name: 'Chat', mb: 410 }] },
+    ping: { ms: 18, history: Array.from({ length: 30 }, (_, i) => Math.round(19 + 6 * Math.sin(i / 2.5) + (i === 17 ? 34 : 0))) },
+    bin: { items: 12, bytes: 348e6 },
+    rates: { date: day(0), rates: { EUR: 1, USD: 1.08, GBP: 0.85, JPY: 162.4 } }, // example numbers, for previews only
+  };
+
+  /** A date n days from today as YYYY-MM-DD. */
+  function day(n) {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  /** A time h hours from now as HH:MM, kept within today. */
+  function hour(h) {
+    return String(Math.min(23, Math.max(0, new Date().getHours() + h))).padStart(2, '0') + ':30';
+  }
+
+  const NOTE = { text: 'Water the plants 🌱\nCall grandma on Sunday\nBuy oat milk' };
+  const DEMO_OPTIONS = {
+    note: NOTE,
+    'note-wide': { text: 'Things that made today good:\nfresh bread, the first snow, and a very long walk ☃️' },
+    todo: { items: [
+      { text: 'Reply to emails', done: true }, { text: 'Groceries', done: true },
+      { text: 'Book dentist', done: false }, { text: 'Finish the slides', done: false }, { text: 'Evening walk', done: false },
+    ] },
+    water: { count: 5, goal: 8, day: new Date().toDateString() },
+    since: { title: 'Learning guitar', date: day(-128) },
+    dates: { items: [{ name: 'Mum’s birthday', date: day(6) }, { name: 'Anniversary', date: day(23) }, { name: 'Leo turns 7', date: day(41) }, { name: 'Moved in', date: day(80) }] },
+    alarm: { on: true, time: '07:15', days: [1, 2, 3, 4, 5], label: 'Wake up' },
+    timer: { left: 300, total: 300 },
+    stopwatch: { acc: 754300, laps: [251200, 248700], lapAt: 499900 },
+    agenda: { items: [{ time: hour(-2), text: 'Coffee & emails' }, { time: hour(1), text: 'Lunch with Ana' }, { time: hour(3), text: 'Dentist' }, { time: hour(6), text: 'Film night' }] },
+    habits: { items: [
+      { name: 'Read', done: [-6, -5, -4, -2, -1, 0].map(day) }, { name: 'Stretch', done: [-6, -4, -3, -1].map(day) },
+      { name: 'Walk', done: [-5, -4, -3, -2, -1, 0].map(day) }, { name: 'Early night', done: [-5, -2].map(day) },
+    ] },
+    goal: { title: 'Trip to Japan', target: 2000, now: 1360, step: 20, unit: '€' },
+    counter: { title: 'Books this year', count: 23 },
+    mood: { log: Object.fromEntries([4, 3, 5, 4, 2, 3, 4, 5, 5, 3, 4, 4, 5].map((v, i) => [day(i - 13), v])) },
+    eyes: { nextAt: Date.now() + 13 * 60000 },
+    links: { items: ['Mail', 'Videos', 'Maps', 'News', 'Music', 'Recipes'].map(name => ({ name, url: 'https://example.com' })) },
+    plant: { waters: 11, last: day(-1) },
+    tictactoe: { you: 3, pc: 2 },
   };
 
   // A soft sunset gradient standing in for album art in previews.
@@ -90,16 +145,12 @@
     cfg = {
       widget: {
         id: 'preview', type, theme: q.get('theme') || WIDGETS[type].defaultTheme || 'midnight',
-        options: {
-          note: { text: 'Water the plants 🌱\nCall grandma on Sunday\nBuy oat milk' },
-          todo: { items: [
-            { text: 'Reply to emails', done: true }, { text: 'Groceries', done: true },
-            { text: 'Book dentist', done: false }, { text: 'Finish the slides', done: false }, { text: 'Evening walk', done: false },
-          ] },
-          water: { count: 5, goal: 8, day: new Date().toDateString() },
-        }[type] || {},
+        options: DEMO_OPTIONS[type] || {},
       },
-      settings: { clock24: q.get('clock24') !== '0', weekStartsMonday: q.get('mon') !== '0', scale: 1, reduceMotion: q.has('calm') },
+      settings: {
+        clock24: q.get('clock24') !== '0', weekStartsMonday: q.get('mon') !== '0', scale: 1, reduceMotion: q.has('calm'),
+        glass: Number(q.get('glass')) || 1, corners: q.get('corners'), font: q.get('font'), customColor: q.get('color'),
+      },
     };
   } else {
     cfg = await api.getWidget(id);
@@ -109,7 +160,8 @@
   // ------------------------------------------------------------ theme
   let palette = null;
   function applyTheme() {
-    const t = THEMES.find(x => x.id === cfg.widget.theme) || THEMES[0];
+    let t = THEMES.find(x => x.id === cfg.widget.theme) || THEMES[0];
+    if (t.custom) t = { ...t, ...window.CATALOG.tint(cfg.settings.customColor) };
     const useArt = t.id === 'auto' && palette;
     const base = useArt ? palette.base : t.base;
     const blobs = useArt ? palette.blobs : t.blobs;
@@ -122,8 +174,24 @@
   function applySettings() {
     const s = cfg.settings;
     document.documentElement.style.zoom = demo ? 1 : (s.scale || 1) * (cfg.widget.size || 1);
-    document.body.classList.toggle('calm', !!s.reduceMotion);
+    const body = document.body;
+    body.classList.toggle('calm', !!s.reduceMotion);
+    body.dataset.corners = s.corners || 'round';
+    body.dataset.font = s.font || 'default';
+    card.style.setProperty('--glass', Math.min(1, Math.max(0.3, Number(s.glass) || 1)));
+    applyNight();
   }
+
+  function applyNight() {
+    const s = cfg.settings;
+    const now = new Date();
+    const hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    const from = s.nightFrom || '22:00', to = s.nightTo || '07:00';
+    // "22:00 to 07:00" runs past midnight
+    const inside = from <= to ? hm >= from && hm < to : hm >= from || hm < to;
+    document.body.classList.toggle('night', !!s.nightDim && inside);
+  }
+  if (!demo) setInterval(applyNight, 30000);
 
   applyTheme();
   applySettings();
@@ -164,6 +232,10 @@
     shortcutIcon(index) { return demo ? Promise.resolve(null) : api.shortcutIcon(id, index); },
     openShortcut(index) { if (!demo) api.openShortcut(id, index); },
     pickShortcuts() { if (!demo) api.pickShortcuts(id); },
+    /** An alarm, timer or reminder went off ('start'), or its notification was clicked ('stop'). */
+    onRing(cb) { if (!demo) api.onRing(cb); },
+    /** Ask the main process for something; see ACTIONS in main.js. */
+    act(name, arg) { return demo ? Promise.resolve(null) : api.act(id, name, arg); },
   };
 
   const instance = window.Widgets[type](content, ctx) || {};
@@ -190,7 +262,7 @@
   card.addEventListener('pointermove', e => {
     if (!down || dragging) return;
     if (Math.hypot(e.screenX - down.x, e.screenY - down.y) > 3) {
-      if (cfg.settings.lockPositions) { down = null; return; }
+      if (cfg.settings.lockPositions || cfg.widget.locked) { down = null; return; }
       dragging = true;
       document.body.classList.add('dragging');
       api.dragStart(id);

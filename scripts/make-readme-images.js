@@ -8,7 +8,7 @@ const { pathToFileURL } = require('url');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'assets', 'readme');
-const { WIDGETS, CATEGORIES } = require(path.join(ROOT, 'src', 'shared', 'catalog.js'));
+const { WIDGETS, CATEGORIES, THEMES } = require(path.join(ROOT, 'src', 'shared', 'catalog.js'));
 const WIDGET_URL = pathToFileURL(path.join(ROOT, 'src', 'renderer', 'widget.html')).href;
 const ICON = 'data:image/png;base64,' + fs.readFileSync(path.join(ROOT, 'assets', 'icon.png')).toString('base64');
 const FONT = "'Segoe UI Variable Display', 'Segoe UI', sans-serif";
@@ -60,7 +60,7 @@ shots.push({
       <div style="position:absolute;left:66px;top:168px;font-size:27px;line-height:1.35;color:rgba(244,241,234,.9)">
         Cozy glass widgets for your Windows desktop.<br>Free forever. No account, no subscription.</div>
       <div style="position:absolute;left:66px;top:268px;font-size:26px;font-weight:700;color:${HONEY}">Made by Izu83</div>
-      <div style="position:absolute;left:66px;top:322px;font-size:19px;color:rgba(244,241,234,.62)">Electron  ·  Windows 10 &amp; 11  ·  32 widgets  ·  9 themes</div>
+      <div style="position:absolute;left:66px;top:322px;font-size:19px;color:rgba(244,241,234,.62)">Electron  ·  Windows 10 &amp; 11  ·  ${Object.keys(WIDGETS).length} widgets  ·  ${THEMES.filter(t => !t.mediaOnly).length} themes</div>
       <div style="position:absolute;left:700px;top:38px">${'<div style="zoom:.73">' + grid(3, [['clock-cal', 'dusk'], ['weather-small', 'lagoon'], ['wordclock', 'midnight'], ['brightness', 'amethyst'], ['note', 'honey']]) + '</div>'}</div>
       <div style="position:absolute;inset:0;border-radius:26px;box-shadow:inset 0 0 0 2px rgba(244,241,234,.14)"></div>
     </div>`),
@@ -74,54 +74,49 @@ shots.push({
       ${hills('#151a3c', '#2c3c96', '#1b2766', '#0f1430', '#f1c86a')}
       <div style="position:absolute;left:83px;top:79px">${grid(5, [
         ['clock-cal', 'dusk'], ['weather', 'lagoon'],
-        ['wordclock', 'midnight'], ['brightness', 'amethyst'], ['breathe', 'dusk'], ['volume', 'midnight'], ['note', 'honey'],
-        ['media', 'auto'], ['todo', 'moss'], ['water', 'lagoon'], ['analog', 'ember'], ['air', 'sakura'],
+        ['wordclock', 'midnight'], ['brightness', 'amethyst'], ['pet', 'peach'], ['volume', 'midnight'], ['note', 'honey'],
+        ['media', 'auto'], ['todo', 'moss'], ['snowglobe', 'storm'], ['fire', 'cocoa'], ['plant', 'moss'],
       ])}</div>
     </div>`),
 });
 
-// Every widget, one row of cards per category.
+// Every widget, one picture per category: widgets-time.png, widgets-weather.png and so on.
 {
-  const rows = CATEGORIES.map(cat => {
-    const items = Object.keys(WIDGETS).filter(t => WIDGETS[t].cat === cat.id);
-    return { cat, items };
-  });
-  const rotation = ['dusk', 'lagoon', 'midnight', 'amethyst', 'moss', 'ember', 'sakura', 'honey'];
+  const rotation = ['dusk', 'lagoon', 'midnight', 'amethyst', 'moss', 'ember', 'sakura', 'honey', 'storm', 'aurora'];
   let turn = 0;
-  const cols = 8;
-  const body = rows.map(({ cat, items }) => `
-    <div style="font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0 0 20px">${cat.name}
-      <span style="font-weight:400;color:rgba(244,241,234,.55)">${items.length}</span></div>
-    <div style="margin-bottom:44px">${grid(cols, items.map(t => [t, WIDGETS[t].defaultTheme || rotation[turn++ % rotation.length]]))}</div>`).join('');
-  // height: title + rows of cards for each category
-  const h = 56 + rows.reduce((sum, { items }) => {
+  const cols = 7;
+  for (const cat of CATEGORIES) {
+    const items = Object.keys(WIDGETS).filter(t => WIDGETS[t].cat === cat.id);
     const units = items.reduce((u, t) => u + (WIDGETS[t].w > 300 ? 2 : 1), 0);
-    return sum + 70 + Math.ceil(units / cols) * 226 + 28;
-  }, 0);
-  shots.push({
-    file: 'all-widgets.png', w: 56 * 2 + cols * 226 - 16, h, scale: 1.1,
-    html: page(56 * 2 + cols * 226 - 16, h, `<div style="padding:48px 56px">${body}</div>`, NIGHT),
-  });
+    const w = 48 * 2 + cols * 226 - 16;
+    const h = 48 * 2 + Math.ceil(units / cols) * 226 - 16;
+    shots.push({
+      file: `widgets-${cat.id}.png`, w, h, scale: 1.2,
+      html: page(w, h, `<div style="position:absolute;inset:0;border-radius:26px;background:${NIGHT}"></div>
+        <div style="position:relative;padding:48px">${grid(cols, items.map(t => [t, WIDGETS[t].defaultTheme || rotation[turn++ % rotation.length]]))}</div>`),
+    });
+  }
 }
 
 // The same widget in each theme.
 {
-  const themes = ['midnight', 'lagoon', 'dusk', 'amethyst', 'ember', 'honey', 'moss', 'sakura'];
+  const themes = THEMES.filter(t => !t.mediaOnly && !t.clear);
+  const w = 56 * 2 + 7 * 226 - 16, h = 2 * 262 + 72;
   shots.push({
-    file: 'themes.png', w: 56 * 2 + 8 * 226 - 16, h: 210 + 120, scale: 1.25,
-    html: page(56 * 2 + 8 * 226 - 16, 330, `<div style="padding:40px 56px;display:flex;gap:16px">${themes.map(t =>
-      `<div style="display:grid;gap:14px;justify-items:center">${widget('weather-small', t)}
-        <div style="font-size:22px;font-weight:600;text-transform:capitalize">${t}</div></div>`).join('')}</div>`, NIGHT),
+    file: 'themes.png', w, h, scale: 1.25,
+    html: page(w, h, `<div style="padding:40px 56px;display:grid;grid-template-columns:repeat(7,210px);gap:16px">${themes.map(t =>
+      `<div style="display:grid;gap:14px;justify-items:center">${widget('weather-small', t.id)}
+        <div style="font-size:22px;font-weight:600">${t.name}</div></div>`).join('')}</div>`, NIGHT),
   });
 }
 
-// Tiny, Small, Normal, Large.
+// Tiny to Huge.
 {
-  const sizes = [['Tiny', .7, 'moss'], ['Small', .85, 'lagoon'], ['Normal', 1, 'sakura'], ['Large', 1.15, 'ember']];
+  const sizes = [['Tiny', .7, 'moss'], ['Small', .85, 'lagoon'], ['Normal', 1, 'sakura'], ['Large', 1.15, 'ember'], ['Huge', 1.35, 'dusk']];
   shots.push({
     file: 'sizes.png', w: 1280, h: 400,
     html: page(1280, 400, `<div style="padding:40px 64px;display:flex;align-items:flex-end;justify-content:space-between;height:100%;box-sizing:border-box">${sizes.map(([name, z, theme]) =>
-      `<div style="display:grid;gap:16px">${widget('clock', theme, z * 1.18)}<div style="font-size:24px;font-weight:600">${name}</div></div>`).join('')}</div>`, NIGHT),
+      `<div style="display:grid;gap:16px">${widget('clock', theme, z * .95)}<div style="font-size:24px;font-weight:600">${name}</div></div>`).join('')}</div>`, NIGHT),
   });
 }
 
@@ -149,16 +144,20 @@ async function shoot({ file, w, h, html, scale = 2 }) {
     width: 320, height: 240, x: 0, y: 0, show: false, frame: false, transparent: true, focusable: false, skipTaskbar: true,
     webPreferences: { zoomFactor: 1, backgroundThrottling: false },
   });
-  const tmp = path.join(os.tmpdir(), `widgeter-readme-${Date.now()}.html`);
+  const tmp = path.join(os.tmpdir(), `widgeter-readme-${process.pid}-${file}.html`);
   fs.writeFileSync(tmp, html);
+  await win.loadURL('about:blank'); // the debugger only answers once there is a page
+  const dbg = win.webContents.debugger;
+  dbg.attach('1.3');
+  // It's always mid-morning in the pictures, wherever and whenever they are made.
+  const ahead = Math.max(-12, 10 - new Date().getUTCHours());
+  await dbg.sendCommand('Emulation.setTimezoneOverride', { timezoneId: ahead ? `Etc/GMT${ahead > 0 ? '-' : '+'}${Math.abs(ahead)}` : 'Etc/UTC' });
   try { await win.loadFile(tmp); } finally { fs.rmSync(tmp, { force: true }); }
   // Shown but fully see-through and unfocusable: Chromium only draws frames for shown windows.
   win.setOpacity(0);
   win.setIgnoreMouseEvents(true);
   win.showInactive();
   // A window can't be bigger than the screen, so let Chromium size the page itself, at 2x for high-DPI screens.
-  const dbg = win.webContents.debugger;
-  dbg.attach('1.3');
   await dbg.sendCommand('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: scale, mobile: false });
   await dbg.sendCommand('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
   await new Promise(r => setTimeout(r, 3500)); // widgets draw, fonts and sample data settle
@@ -174,6 +173,6 @@ app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
   fs.mkdirSync(path.join(OUT, 'headers'), { recursive: true });
   for (const h of HEADERS) fs.writeFileSync(path.join(OUT, 'headers', slug(h) + '.svg'), headerSvg(h));
-  for (const s of shots) await shoot(s);
+  for (let i = 0; i < shots.length; i += 3) await Promise.all(shots.slice(i, i + 3).map(shoot));
   app.quit();
 }).catch(err => { console.error(err); app.exit(1); });

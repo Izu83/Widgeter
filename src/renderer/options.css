@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --bg: #15161c;
   --panel: rgba(255, 255, 255, 0.05);
   --line: rgba(255, 255, 255, 0.09);
@@ -20,13 +21,20 @@ footer { flex: none; display: flex; justify-content: flex-end; padding: 12px 20p
 
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field > label, .lbl { font-size: 12.5px; font-weight: 600; color: var(--muted); }
-input[type=text], input[type=number], input[type=datetime-local], textarea {
+.chip.pick { padding: 6px 11px; color: var(--muted); }
+.chip.pick.on { background: rgba(255, 255, 255, .92); color: #15161c; }
+.approw input[type=time] { flex: 0 0 104px; }
+.approw input[type=date] { flex: 0 0 142px; }
+.folder { word-break: break-all; }
+select option { background: #1c1d25; }
+
+input[type=text], input[type=number], input[type=datetime-local], input[type=date], input[type=time], select, textarea {
   width: 100%; border: 0; outline: 0; border-radius: 10px; padding: 10px 12px;
   background: rgba(0, 0, 0, .28); box-shadow: inset 0 0 0 1px var(--line);
 }
 input:focus, textarea:focus { box-shadow: inset 0 0 0 1px rgba(139, 123, 255, .75), 0 0 0 3px rgba(139, 123, 255, .15); }
 textarea { resize: none; height: 190px; line-height: 1.45; }
-input[type=datetime-local] { color-scheme: dark; }
+input[type=datetime-local], input[type=date], input[type=time], select { color-scheme: dark; }
 .row { display: flex; gap: 10px; }
 .row > * { flex: 1; min-width: 0; }
 
@@ -35,7 +43,7 @@ input[type=datetime-local] { color-scheme: dark; }
 .chip:hover { background: rgba(255,255,255,.1); }
 
 .seg { display: inline-flex; background: rgba(0,0,0,.25); border-radius: 999px; padding: 3px; box-shadow: inset 0 0 0 1px var(--line); align-self: flex-start; }
-.seg button { border: 0; background: transparent; cursor: pointer; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.seg button { border: 0; background: transparent; cursor: pointer; padding: 6px 12px; white-space: nowrap; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .seg button.on { background: rgba(255,255,255,.14); color: var(--fg); }
 
 .city { display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px; }

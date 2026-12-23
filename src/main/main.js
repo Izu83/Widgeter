@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, Menu, Tray, screen, nativeImage, dialog, Notification, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, Tray, screen, nativeImage, dialog, Notification, shell, globalShortcut, clipboard: systemClipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -10,8 +10,12 @@ const system = require('./services/system');
 const devices = require('./services/devices');
 const weather = require('./services/weather');
 const network = require('./services/network');
-const audio = require('./services/audio');
+const { audio, mic } = require('./services/audio');
 const brightness = require('./services/brightness');
+const { clipboard, topapps, ping, bin, rates, awake } = require('./services/pollers');
+const tools = require('./tools');
+const reminders = require('./reminders');
+const backup = require('./backup');
 const log = require('./log');
 const updater = require('./updater');
 const { WIDGETS, THEMES, MARGIN, GAP } = require('../shared/catalog');
@@ -40,6 +44,7 @@ let drag = null;
 const settings = () => config.get().settings;
 const widgets = () => config.get().widgets;
 const findWidget = id => widgets().find(w => w.id === id);
+const newId = () => crypto.randomUUID().slice(0, 8);
 
 // ---------------------------------------------------------------- geometry
 
@@ -48,6 +53,7 @@ const SIZES = [
   { id: 0.85, label: 'Small' },
   { id: 1, label: 'Normal' },
   { id: 1.15, label: 'Large' },
+  { id: 1.35, label: 'Huge' },
 ];
 
 /** Effective zoom of a widget: the global size setting times its own size. */
@@ -75,9 +81,9 @@ function cardRect(w) {
 const overlaps = (a, b, pad = 0) =>
   a.x < b.x + b.width + pad && a.x + a.width + pad > b.x && a.y < b.y + b.height + pad && a.y + a.height + pad > b.y;
 
-/** Find a free spot for a new widget, scanning columns from the right edge of the primary display. */
-function autoPlace(type, existing = widgets(), size = 1) {
-  const wa = screen.getPrimaryDisplay().workArea;
+/** Find a free spot for a new widget, scanning columns from the right edge of the display. */
+function autoPlace(type, existing = widgets(), size = 1, display = screen.getPrimaryDisplay()) {
+  const wa = display.workArea;
   const s = settings().scale * size;
   const { w: cw, h: ch } = cardSize({ type, size });
   const unit = Math.round((WIDGETS.clock.w + GAP) * s);
@@ -104,6 +110,7 @@ function ensureVisible(w) {
 
 /** Magnetic snapping: align card edges with neighbours (keeping the standard gap) and screen edges. */
 function snap(id, x, y) {
+  if (settings().snap === false) return { x, y };
   const w = findWidget(id);
   const s = scaleOf(w);
   const m = Math.round(MARGIN * s);
@@ -147,9 +154,10 @@ function createWidgetWindow(w) {
   win.once('ready-to-show', () => {
     if (settings().hidden) return;
     win.showInactive();
-    desktop.pin(win);
+    if (peeking) win.setAlwaysOnTop(true); else desktop.pin(win);
   });
-  win.on('closed', () => windows.delete(w.id));
+  // a restored layout may already have a new window under the same id
+  win.on('closed', () => { if (windows.get(w.id) === win) windows.delete(w.id); });
   windows.set(w.id, win);
   return win;
 }
@@ -164,9 +172,9 @@ function pushWidgetConfig(w) {
 }
 
 function addWidget(type) {
-  if (!WIDGETS[type]) return null;
+  if (!Object.hasOwn(WIDGETS, type)) return null;
   const w = {
-    id: crypto.randomUUID().slice(0, 8),
+    id: newId(),
     type,
     theme: WIDGETS[type].defaultTheme || settings().defaultTheme,
     options: {},
@@ -180,17 +188,234 @@ function addWidget(type) {
   return w;
 }
 
+function closeWindows(id) {
+  for (const win of [windows.get(id), optionWindows.get(id)]) if (win && !win.isDestroyed()) win.close();
+}
+
 function removeWidget(id) {
   const i = widgets().findIndex(w => w.id === id);
   if (i < 0) return;
-  widgets().splice(i, 1);
-  const win = windows.get(id);
-  if (win && !win.isDestroyed()) win.close();
-  const opt = optionWindows.get(id);
-  if (opt && !opt.isDestroyed()) opt.close();
-  fs.rm(photoFile(id), { force: true }, () => {});
+  const [gone] = widgets().splice(i, 1);
+  closeWindows(id);
   config.save();
   refreshServices();
+  // its photo stays until Widgeter closes, so this can be undone (see tidyPhotos)
+  remember(`remove ${WIDGETS[gone.type].name}`, () => {
+    if (findWidget(gone.id)) return;
+    widgets().push(gone);
+    createWidgetWindow(gone);
+  });
+}
+
+function duplicateWidget(id) {
+  const w = findWidget(id);
+  if (!w) return;
+  const copy = { ...structuredClone(w), id: newId(), locked: false, ...autoPlace(w.type, widgets(), w.size || 1) };
+  try { if (fs.existsSync(photoFile(id))) fs.copyFileSync(photoFile(id), photoFile(copy.id)); } catch (err) { console.warn('[duplicate]', err.message); }
+  widgets().push(copy);
+  createWidgetWindow(copy);
+  config.save();
+  refreshServices();
+  notifyManager();
+}
+
+function setWidgetLocked(id, locked) {
+  const w = findWidget(id);
+  if (!w) return;
+  w.locked = !!locked;
+  config.save();
+  pushWidgetConfig(w);
+  notifyManager();
+}
+
+function moveToDisplay(id, display) {
+  const w = findWidget(id);
+  if (!w) return;
+  Object.assign(w, autoPlace(w.type, widgets().filter(o => o !== w), w.size || 1, display));
+  relayoutAll();
+}
+
+// ---------------------------------------------------------------- undo
+
+const undoStack = []; // { label, restore }
+
+function remember(label, restore) {
+  undoStack.push({ label, restore });
+  if (undoStack.length > 20) undoStack.shift();
+  updateTrayMenu();
+  notifyManager();
+}
+
+function undo() {
+  const last = undoStack.pop();
+  if (!last) return;
+  last.restore();
+  config.save();
+  refreshServices();
+  updateTrayMenu();
+  notifyManager();
+}
+
+// ---------------------------------------------------------------- themes for everything at once
+
+function setAllThemes(pick, label) {
+  const before = new Map(widgets().map(w => [w.id, w.theme]));
+  for (const w of widgets()) { w.theme = pick(w); pushWidgetConfig(w); }
+  config.save();
+  remember(label, () => {
+    for (const w of widgets()) if (before.has(w.id)) { w.theme = before.get(w.id); pushWidgetConfig(w); }
+  });
+}
+
+const themeAll = id => { if (THEMES.some(t => t.id === id && !t.mediaOnly)) setAllThemes(() => id, 'theme for all'); };
+function shuffleThemes() {
+  const pool = THEMES.filter(t => !t.mediaOnly && !t.clear && !t.custom).map(t => t.id).sort(() => Math.random() - 0.5);
+  let i = 0;
+  setAllThemes(() => pool[i++ % pool.length], 'surprise themes');
+}
+
+// ---------------------------------------------------------------- layouts
+// A layout is a named copy of the whole desktop. Notes, lists and counts stay current when you switch:
+// a widget that is in both keeps what it holds now, and only its place, size and look change.
+
+const layouts = () => config.get().layouts;
+
+/** Swap the whole set of widgets, keeping the windows of those that stay. */
+function replaceWidgets(list) {
+  const next = new Map(list.map(w => [w.id, w]));
+  for (const old of widgets()) {
+    const w = next.get(old.id);
+    if (w && w.type === old.type) continue;
+    closeWindows(old.id);
+    windows.delete(old.id);
+  }
+  config.get().widgets = list;
+  for (const w of list) { createWidgetWindow(w); pushWidgetConfig(w); }
+  relayoutAll();
+  refreshServices();
+  notifyManager();
+}
+
+function syncLayouts() {
+  const current = new Map(widgets().map(w => [w.id, w]));
+  for (const l of layouts()) for (const w of l.widgets) {
+    const now = current.get(w.id);
+    if (now && now.type === w.type) w.options = structuredClone(now.options || {});
+  }
+}
+
+function saveLayout(name) {
+  const clean = String(name || '').trim().slice(0, 40);
+  if (!clean) return;
+  syncLayouts();
+  const same = layouts().find(l => l.name.toLowerCase() === clean.toLowerCase());
+  const copy = structuredClone(widgets());
+  if (same) { same.name = clean; same.widgets = copy; } else layouts().push({ id: newId(), name: clean, widgets: copy });
+  config.save();
+  updateTrayMenu();
+  notifyManager();
+}
+
+function applyLayout(id) {
+  const l = layouts().find(x => x.id === id);
+  if (!l) return;
+  syncLayouts();
+  const before = structuredClone(widgets());
+  replaceWidgets(structuredClone(l.widgets));
+  remember(`switch to “${l.name}”`, () => replaceWidgets(before));
+}
+
+function deleteLayout(id) {
+  const i = layouts().findIndex(l => l.id === id);
+  if (i < 0) return;
+  const [gone] = layouts().splice(i, 1);
+  config.save();
+  remember(`delete layout “${gone.name}”`, () => layouts().push(gone));
+}
+
+// ---------------------------------------------------------------- backup
+
+async function saveBackup() {
+  const res = await dialog.showSaveDialog(manager, {
+    title: 'Save a backup',
+    defaultPath: path.join(app.getPath('documents'), `Widgeter backup ${new Date().toLocaleDateString('sv')}.json`),
+    filters: [{ name: 'Widgeter backup', extensions: ['json'] }],
+  });
+  if (res.canceled || !res.filePath) return null;
+  syncLayouts();
+  const photos = {};
+  for (const id of photoOwners()) {
+    try { photos[id] = fs.readFileSync(photoFile(id)).toString('base64'); } catch { /* no photo for this widget */ }
+  }
+  try {
+    fs.writeFileSync(res.filePath, backup.pack(config.get(), photos));
+    return { ok: true, message: 'Backup saved' };
+  } catch (err) {
+    return { ok: false, message: `Couldn’t save the backup: ${err.message}` };
+  }
+}
+
+async function loadBackup() {
+  const res = await dialog.showOpenDialog(manager, { title: 'Open a backup', properties: ['openFile'], filters: [{ name: 'Widgeter backup', extensions: ['json'] }] });
+  if (res.canceled || !res.filePaths[0]) return null;
+  let data;
+  try { data = backup.unpack(fs.readFileSync(res.filePaths[0], 'utf8')); } catch (err) { return { ok: false, message: err.message }; }
+  const before = { settings: structuredClone(settings()), widgets: structuredClone(widgets()), layouts: structuredClone(layouts()) };
+  fs.mkdirSync(photoDir(), { recursive: true });
+  for (const [id, jpg] of Object.entries(data.photos)) fs.writeFileSync(photoFile(id), jpg);
+  config.get().layouts = data.layouts;
+  updateSettings(data.settings);
+  replaceWidgets(data.widgets);
+  remember('open backup', () => {
+    config.get().layouts = before.layouts;
+    updateSettings(before.settings);
+    replaceWidgets(before.widgets);
+  });
+  return { ok: true, message: `Backup opened: ${data.widgets.length} widgets` };
+}
+
+// ---------------------------------------------------------------- bring to front
+
+let peeking = false;
+
+/** Lifts all widgets above the open windows until it's called again. */
+function peek(on = !peeking) {
+  if (on && settings().hidden) setHidden(false);
+  peeking = on;
+  for (const win of windows.values()) {
+    if (win.isDestroyed()) continue;
+    win.setAlwaysOnTop(on);
+    if (on) win.moveTop(); else desktop.pin(win);
+  }
+  updateTrayMenu();
+}
+
+// ---------------------------------------------------------------- keyboard shortcuts
+
+const HOTKEYS = {
+  peek: () => peek(),
+  hide: () => setHidden(!settings().hidden),
+  note: () => { const w = addWidget('note'); if (w) openOptions(w.id); },
+};
+let hotkeyProblems = {};
+
+function applyHotkeys() {
+  globalShortcut.unregisterAll();
+  hotkeyProblems = {};
+  for (const [name, run] of Object.entries(HOTKEYS)) {
+    const keys = settings().hotkeys[name];
+    if (!keys) continue;
+    let ok = false;
+    try { ok = globalShortcut.register(keys, run); } catch { /* not a valid combination */ }
+    if (!ok) hotkeyProblems[name] = true;
+  }
+}
+
+function setHotkey(name, keys) {
+  if (!Object.hasOwn(HOTKEYS, name)) return;
+  settings().hotkeys = { ...settings().hotkeys, [name]: String(keys || '').slice(0, 60) };
+  config.save();
+  applyHotkeys();
   notifyManager();
 }
 
@@ -277,6 +502,48 @@ function readPhoto(id) {
   try { return 'data:image/jpeg;base64,' + fs.readFileSync(photoFile(id)).toString('base64'); } catch { return null; }
 }
 
+const photoOwners = () => new Set([...widgets(), ...layouts().flatMap(l => l.widgets)].filter(w => w.type.startsWith('photo')).map(w => w.id));
+
+/** Deletes the photos of widgets that are gone for good. */
+function tidyPhotos() {
+  const keep = photoOwners();
+  let files = [];
+  try { files = fs.readdirSync(photoDir()); } catch { return; }
+  for (const f of files) if (f.endsWith('.jpg') && !keep.has(f.slice(0, -4))) fs.rmSync(path.join(photoDir(), f), { force: true });
+}
+
+// ---------------------------------------------------------------- slideshow
+
+const slideLists = new Map(); // folder -> { at, files }
+
+async function pickFolder(id) {
+  const w = findWidget(id);
+  if (!w) return;
+  const res = await dialog.showOpenDialog({ title: 'Choose a folder with pictures', defaultPath: (w.options && w.options.folder) || app.getPath('pictures'), properties: ['openDirectory'] });
+  if (!res.canceled && res.filePaths[0]) setWidgetOptions(id, { folder: res.filePaths[0] });
+}
+
+async function slide(id, n) {
+  const w = findWidget(id);
+  const folder = w && w.options && w.options.folder;
+  if (!folder) return null;
+  let list = slideLists.get(folder);
+  if (!list || Date.now() - list.at > 5 * 60 * 1000) {
+    let names = [];
+    try { names = await fs.promises.readdir(folder); } catch { return { count: 0 }; }
+    list = { at: Date.now(), files: names.filter(f => /\.(jpe?g|jfif|png|webp|bmp|gif|heic)$/i.test(f)) };
+    slideLists.set(folder, list);
+  }
+  const count = list.files.length;
+  if (!count) return { count: 0 };
+  const file = path.join(folder, list.files[Math.abs(Math.round(Number(n)) || 0) % count]);
+  try {
+    let img;
+    try { img = await nativeImage.createThumbnailFromPath(file, { width: 1000, height: 1000 }); } catch { img = nativeImage.createFromPath(file); }
+    return { count, src: img.isEmpty() ? null : 'data:image/jpeg;base64,' + img.toJPEG(85).toString('base64') };
+  } catch { return { count, src: null }; }
+}
+
 // ---------------------------------------------------------------- app shortcuts
 // The widget only ever sends an index; the path comes from the saved config, so a page can't launch arbitrary files.
 
@@ -336,7 +603,10 @@ function openOptions(id) {
   const r = cardRect(w);
   const display = screen.getDisplayNearestPoint({ x: r.x, y: r.y });
   const wa = display.workArea;
-  const tall = { world: 470, note: 430, todo: 470, 'shortcuts-wide': 560, shortcuts: 420 };
+  const tall = {
+    world: 470, note: 430, 'note-wide': 430, todo: 470, 'shortcuts-wide': 560, shortcuts: 420, links: 560, agenda: 560, dates: 520,
+    habits: 440, decide: 520, goal: 470, alarm: 480, workday: 430, currency: 560, slideshow: 520,
+  };
   const width = 400, height = tall[w.type] || 400;
   let x = r.x + r.width + 12;
   if (x + width > wa.x + wa.width) x = r.x - width - 12;
@@ -364,14 +634,15 @@ function setHidden(hidden) {
     if (hidden) win.hide();
     else { win.showInactive(); desktop.pin(win); }
   }
+  if (hidden && peeking) { peeking = false; for (const win of windows.values()) if (!win.isDestroyed()) win.setAlwaysOnTop(false); }
   updateTrayMenu();
   notifyManager();
 }
 
 // ---------------------------------------------------------------- data services
 
-const latest = { media: null, system: null, devices: null, weather: null, network: null, audio: null, brightness: null };
-const services = { media, system, devices, weather, network, audio, brightness };
+const services = { media, system, devices, weather, network, audio, mic, brightness, clipboard, topapps, ping, bin, rates, awake };
+const latest = Object.fromEntries(Object.keys(services).map(k => [k, null]));
 
 function broadcast(kind, data) {
   latest[kind] = data;
@@ -390,13 +661,15 @@ function refreshServices() {
   weather.configure(settings().location, settings().units);
   brightness.configure(settings().softDim);
   for (const [kind, svc] of Object.entries(services)) {
-    if (needed.has(kind)) svc.start(); else svc.stop();
+    if (needed.has(kind)) svc.start();
+    else svc.stop();
   }
 }
 
 // ---------------------------------------------------------------- manager window
 
 function openManager(section) {
+  if (peeking) peek(false); // it would open underneath them
   if (manager && !manager.isDestroyed()) {
     if (manager.isMinimized()) manager.restore();
     manager.show(); manager.focus();
@@ -421,6 +694,9 @@ function managerState() {
   return {
     settings: settings(),
     widgets: widgets(),
+    layouts: layouts().map(l => ({ id: l.id, name: l.name, types: l.widgets.map(w => w.type) })),
+    undo: undoStack.length ? undoStack[undoStack.length - 1].label : null,
+    hotkeyProblems,
     canLaunchAtStartup: app.isPackaged,
     pinning: desktop.available(),
     version: app.getVersion(),
@@ -470,8 +746,18 @@ function updateTrayMenu() {
     ...(updater.state.status === 'ready' ? [{ label: `Restart to update to ${updater.state.version}`, click: () => updater.install() }, { type: 'separator' }] : []),
     { label: 'Open Widgeter', click: () => openManager() },
     { label: 'Add widget…', click: () => openManager('gallery') },
+    ...(undoStack.length ? [{ label: `Undo: ${undoStack[undoStack.length - 1].label}`, click: undo }] : []),
+    { type: 'separator' },
+    ...(layouts().length ? [{ label: 'Layouts', submenu: layouts().map(l => ({ label: l.name, click: () => applyLayout(l.id) })) }] : []),
+    {
+      label: 'Theme for all', submenu: [
+        ...THEMES.filter(t => !t.mediaOnly).map(t => ({ label: t.name, click: () => themeAll(t.id) })),
+        { type: 'separator' }, { label: 'Surprise me', click: shuffleThemes },
+      ],
+    },
     { type: 'separator' },
     { label: 'Show widgets', type: 'checkbox', checked: !s.hidden, click: i => setHidden(!i.checked) },
+    { label: 'Bring widgets to front', type: 'checkbox', checked: peeking, click: i => peek(i.checked) },
     { label: 'Lock positions', type: 'checkbox', checked: !!s.lockPositions, click: i => updateSettings({ lockPositions: i.checked }) },
     ...(app.isPackaged ? [{ label: 'Start with Windows', type: 'checkbox', checked: !!s.launchAtStartup, click: i => updateSettings({ launchAtStartup: i.checked }) }] : []),
     { type: 'separator' },
@@ -520,7 +806,25 @@ function widgetMenu(id) {
     const full = ((w.options && w.options.apps) || []).length >= shortcutSlots(w);
     extra.push({ label: 'Add apps…', enabled: !full, click: () => pickShortcuts(id) });
   }
-  if (w.type === 'quote') {
+  if (w.type === 'clipboard') {
+    extra.push({ label: 'Clear the list', click: () => clipboard.clear() });
+  }
+  if (w.type === 'bin') {
+    extra.push({ label: 'Open Recycle Bin', click: () => tools.openBin() });
+  }
+  if (w.type === 'slideshow') {
+    extra.push({ label: 'Choose folder…', click: () => pickFolder(id) });
+  }
+  if (w.type === 'counter') {
+    extra.push({ label: 'Back to zero', click: () => setWidgetOptions(id, { count: 0 }) });
+  }
+  if (w.type === 'plant') {
+    extra.push({ label: 'Plant a new seed', click: () => setWidgetOptions(id, { waters: 0, last: null }) });
+  }
+  if (w.type === 'tictactoe') {
+    extra.push({ label: 'Reset the score', click: () => setWidgetOptions(id, { you: 0, pc: 0 }) });
+  }
+  if (w.type === 'quote' || w.type === 'word') {
     extra.push({ label: 'Show another', click: () => setWidgetOption(id, 'shuffle', ((w.options && w.options.shuffle) || 0) + 1) });
   }
   if (w.type === 'photo' || w.type === 'photo-wide') {
@@ -536,6 +840,8 @@ function widgetMenu(id) {
     extra.push({ label: 'Edit…', click: () => openOptions(id) });
   }
   const size = w.size || 1;
+  const displays = screen.getAllDisplays();
+  const here = screen.getDisplayMatching(cardRect(w));
   const menu = Menu.buildFromTemplate([
     { label: WIDGETS[w.type].name, enabled: false },
     { type: 'separator' },
@@ -551,8 +857,15 @@ function widgetMenu(id) {
         label: s.label, type: 'radio', checked: size === s.id, click: () => setWidgetSize(id, s.id),
       })),
     },
+    ...(displays.length > 1 ? [{
+      label: 'Move to monitor', submenu: displays.map((d, i) => ({
+        label: `${d.label || 'Monitor ' + (i + 1)}${d.id === here.id ? ' (here)' : ''}`, enabled: d.id !== here.id, click: () => moveToDisplay(id, d),
+      })),
+    }] : []),
+    { label: 'Duplicate', click: () => duplicateWidget(id) },
     { type: 'separator' },
-    { label: 'Lock positions', type: 'checkbox', checked: !!settings().lockPositions, click: i => updateSettings({ lockPositions: i.checked }) },
+    { label: 'Lock this widget', type: 'checkbox', checked: !!w.locked, click: i => setWidgetLocked(id, i.checked) },
+    { label: 'Lock all positions', type: 'checkbox', checked: !!settings().lockPositions, click: i => updateSettings({ lockPositions: i.checked }) },
     { label: 'Add widget…', click: () => openManager('gallery') },
     { label: 'Widgeter settings…', click: () => openManager('settings') },
     { type: 'separator' },
@@ -569,7 +882,7 @@ function startDrag(id) {
   if (settings().lockPositions) return;
   const w = findWidget(id);
   const win = windows.get(id);
-  if (!w || !win) return;
+  if (!w || !win || w.locked) return;
   stopDrag(false);
   const cursor = screen.getCursorScreenPoint();
   const size = windowSize(w);
@@ -596,7 +909,7 @@ function stopDrag(commit = true) {
   win.setBounds({ ...snapped, ...size });
   const w = findWidget(id);
   if (w) { w.x = snapped.x; w.y = snapped.y; config.save(); }
-  desktop.sendToBack(win);
+  if (!peeking) desktop.sendToBack(win);
 }
 
 // ---------------------------------------------------------------- IPC
@@ -621,6 +934,30 @@ ipcMain.on('audio:mute', () => audio.toggleMute());
 ipcMain.handle('shortcut:icon', (_e, id, index) => shortcutIcon(id, index));
 ipcMain.on('shortcut:open', (_e, id, index) => openShortcut(id, index));
 ipcMain.handle('shortcut:pick', (_e, id) => pickShortcuts(id));
+// Everything else a widget can ask for. Pages only send a name and a small value; what gets opened or run is decided here.
+const ACTIONS = {
+  link: (w, i) => {
+    const link = ((w.options && w.options.items) || [])[i];
+    if (link && /^https?:\/\//i.test(link.url)) shell.openExternal(link.url);
+  },
+  folder: w => pickFolder(w.id),
+  slide: (w, n) => slide(w.id, n),
+  quick: (_w, name) => tools.quick(name),
+  power: (_w, name) => tools.power(name),
+  binOpen: () => tools.openBin(),
+  binEmpty: async () => { if (await tools.confirmEmptyBin(bin.state)) await bin.empty(); },
+  clipCopy: (_w, id) => clipboard.copy(id),
+  clipClear: () => clipboard.clear(),
+  copy: (_w, text) => systemClipboard.writeText(String(text).slice(0, 200)),
+  awake: (_w, minutes) => awake.keep(minutes),
+  micLevel: (_w, value) => mic.set(value),
+  micMute: () => mic.toggleMute(),
+};
+ipcMain.handle('widget:act', (_e, id, name, arg) => {
+  const w = findWidget(id);
+  return w && Object.hasOwn(ACTIONS, name) ? ACTIONS[name](w, arg) : null;
+});
+
 ipcMain.handle('timezones', () => (Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : []));
 ipcMain.on('notify', (_e, title, body) => {
   if (Notification.isSupported()) {
@@ -635,18 +972,38 @@ ipcMain.on('app:open', (_e, what) => {
   if (what === 'data') shell.openPath(app.getPath('userData'));
   else if (what === 'logs') shell.openPath(log.dir());
   else if (what === 'open-meteo') shell.openExternal('https://open-meteo.com/');
+  else if (what === 'frankfurter') shell.openExternal('https://frankfurter.dev/');
 });
+
+const MANAGE = {
+  duplicate: duplicateWidget,
+  lock: setWidgetLocked,
+  undo,
+  themeAll,
+  shuffleThemes,
+  saveLayout,
+  applyLayout,
+  deleteLayout,
+  saveBackup,
+  loadBackup,
+  hotkey: setHotkey,
+};
+ipcMain.handle('manager:do', (_e, name, ...args) => (Object.hasOwn(MANAGE, name) ? MANAGE[name](...args) : null));
 ipcMain.handle('manager:add', (_e, type) => addWidget(type));
 ipcMain.handle('manager:remove', (_e, id) => removeWidget(id));
 ipcMain.handle('manager:theme', (_e, id, theme) => setWidgetTheme(id, theme));
 ipcMain.handle('manager:settings', (_e, patch) => updateSettings(patch));
 ipcMain.handle('manager:search-location', (_e, q) => weather.search(q));
 ipcMain.handle('manager:reset-layout', () => {
-  const list = widgets();
-  const placed = [];
-  for (const w of list) { Object.assign(w, autoPlace(w.type, placed, w.size || 1)); placed.push(w); }
+  const before = new Map(widgets().map(w => [w.id, { x: w.x, y: w.y }]));
+  const placed = widgets().filter(w => w.locked);
+  for (const w of widgets()) {
+    if (w.locked) continue;
+    Object.assign(w, autoPlace(w.type, placed, w.size || 1));
+    placed.push(w);
+  }
   relayoutAll();
-  notifyManager();
+  remember('tidy up', () => { for (const w of widgets()) Object.assign(w, before.get(w.id)); relayoutAll(); });
 });
 
 // ---------------------------------------------------------------- lifecycle
@@ -665,7 +1022,10 @@ app.whenReady().then(() => {
     }
     config.saveNow();
   }
+  data.widgets = data.widgets.filter(w => Object.hasOwn(WIDGETS, w.type)); // left by a newer version
+  tidyPhotos();
   applyLoginItem();
+  applyHotkeys();
   createTray();
   updater.on('change', st => {
     updateTrayMenu();
@@ -679,6 +1039,19 @@ app.whenReady().then(() => {
   updater.init();
   for (const w of widgets()) createWidgetWindow(w);
   refreshServices();
+  reminders.start({
+    widgets,
+    setOptions: setWidgetOptions,
+    ring(w, title, body, sound) {
+      const send = what => { const win = windows.get(w.id); if (win && !win.isDestroyed()) win.webContents.send('widget:ring', what); };
+      send('start');
+      if (!Notification.isSupported()) return;
+      // alarms and timers play their own chime
+      const n = new Notification({ title, body, silent: sound, icon: path.join(ROOT, 'assets', 'icon.png') });
+      n.on('click', () => send('stop'));
+      n.show();
+    },
+  });
 
   if (!process.argv.includes('--hidden')) openManager();
 
@@ -697,7 +1070,7 @@ app.whenReady().then(() => {
 
   // Explorer restarts recreate the desktop window; re-attach widgets when that happens.
   setInterval(() => {
-    if (settings().hidden || drag) return;
+    if (settings().hidden || drag || peeking) return;
     for (const win of windows.values()) if (!desktop.isPinned(win)) desktop.pin(win);
   }, 10000);
 
@@ -710,6 +1083,9 @@ app.whenReady().then(() => {
 app.on('second-instance', () => openManager());
 app.on('window-all-closed', () => { /* keep living in the tray */ });
 app.on('before-quit', () => {
+  reminders.stop();
+  globalShortcut.unregisterAll();
+  tidyPhotos();
   config.saveNow();
   for (const svc of Object.values(services)) svc.stop();
 });

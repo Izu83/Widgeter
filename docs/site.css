@@ -149,6 +149,8 @@ code { font-family: Consolas, "Cascadia Mono", monospace; font-size: .92em; }
 .grid li p { font-size: var(--t-small); line-height: 1.4; color: var(--ink-2); max-width: 210px; }
 .grid li p b { display: block; color: var(--ink); font-weight: 600; }
 .grid .wf { zoom: var(--gz, 1); }
+/* 80 live widgets: the browser skips drawing the ones that are off the screen */
+.cat { content-visibility: auto; contain-intrinsic-height: auto 1800px; }
 
 /* ---------------------------------------------------------------- brightness */
 .bright {
@@ -173,7 +175,8 @@ code { font-family: Consolas, "Cascadia Mono", monospace; font-size: .92em; }
   display: flex; align-items: flex-end; justify-content: space-between; gap: 24px;
 }
 .ladder li { display: grid; justify-items: start; gap: 16px; }
-.ladder .wf { zoom: calc(var(--z) * var(--lz, 1.25)); }
+.ladder .wf { zoom: calc(var(--z) * var(--lz, .95)); }
+@media (min-width: 1440px) { .ladder { --lz: 1.15; } }
 .ladder span { font-size: var(--t-statement); font-weight: 600; letter-spacing: -.015em; }
 
 /* ---------------------------------------------------------------- free */
@@ -243,7 +246,7 @@ code { font-family: Consolas, "Cascadia Mono", monospace; font-size: .92em; }
   .bright { grid-template-columns: 1fr; }
   .bright-fig { justify-self: start; }
   .sizes-head { grid-template-columns: 1fr; gap: 28px; }
-  .ladder { --lz: 1; }
+  .ladder { --lz: .62; }
 }
 @media (max-width: 820px) {
   .bar nav { display: none; }
@@ -251,7 +254,7 @@ code { font-family: Consolas, "Cascadia Mono", monospace; font-size: .92em; }
   .req { grid-column: 1; }
   .options { grid-template-columns: 1fr; }
   .facts { grid-template-columns: 1fr; gap: 28px; }
-  .ladder { flex-wrap: wrap; justify-content: flex-start; gap: 32px 24px; }
+  .ladder { --lz: .9; flex-wrap: wrap; justify-content: flex-start; gap: 32px 24px; }
   .pair { zoom: 1.15; }
 }
 @media (max-width: 700px) {

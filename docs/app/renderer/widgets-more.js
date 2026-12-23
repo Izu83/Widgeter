@@ -280,6 +280,7 @@
     return { settings: render };
   };
   W['photo-wide'] = W.photo;
+  W['note-wide'] = W.note;
 
   // ---------------------------------------------------------------- daily words
   const WORDS = [
@@ -363,6 +364,10 @@
       setTimeout(() => ac.close(), 2500);
     } catch {}
   }
+
+  /** "2026-01-31" in local time, for things that are remembered per day. */
+  const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  Object.assign(window.WidgetKit, { moonPhase, moonSVG, chime, dayKey });
 
   W.focus = (el, ctx) => {
     const SIZE = 116, STROKE = 7;

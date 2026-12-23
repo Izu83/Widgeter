@@ -93,7 +93,11 @@ class SystemService extends EventEmitter {
       disk = 100 * (1 - st.bavail / st.blocks);
     } catch {}
 
+    // two minutes of history for the performance widget
+    this.history = [...(this.history || []), { cpu: Math.round(cpu), ram: Math.round(ram), gpu: this.gpu ? this.gpu.util : null }].slice(-60);
+
     this.state = {
+      history: this.history,
       cpu: Math.round(cpu),
       ram: Math.round(ram),
       ramUsedGB: +((total - os.freemem()) / 1073741824).toFixed(1),

@@ -58,8 +58,10 @@ function loadCom() {
 const CLSCTX_ALL = 0x17;
 
 class Audio extends EventEmitter {
-  constructor() {
+  /** flow: 0 is what you hear (the default speakers), 1 is the default microphone. */
+  constructor(flow) {
     super();
+    this.flow = flow;
     this.state = null;
     this.timer = null;
     this.enumerator = null;
@@ -89,7 +91,7 @@ class Audio extends EventEmitter {
     const c = loadCom();
     if (!c || !this.enumerator) return null;
     const dev = [null];
-    if (c.vcall(this.enumerator, 4, c.P.GetDefault, 0, 1, dev) !== 0 || !dev[0]) return null;
+    if (c.vcall(this.enumerator, 4, c.P.GetDefault, this.flow, 1, dev) !== 0 || !dev[0]) return null;
     try {
       const vol = [null];
       if (c.vcall(dev[0], 3, c.P.Activate, c.IID_Volume, CLSCTX_ALL, null, vol) !== 0 || !vol[0]) return null;
@@ -156,4 +158,4 @@ class Audio extends EventEmitter {
   }
 }
 
-module.exports = new Audio();
+module.exports = { audio: new Audio(0), mic: new Audio(1) };

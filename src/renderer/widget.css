@@ -16,6 +16,7 @@
   --bad: #ff6b6b;
   --accent: #ff8a6b;
   --silk: 0.18;
+  --glass: 1;
   --font: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 }
 
@@ -40,7 +41,7 @@ html, body {
   border-radius: var(--radius);
   overflow: hidden;
   isolation: isolate;
-  background: var(--base);
+  background: color-mix(in srgb, var(--base) calc(var(--glass) * 100%), transparent);
   box-shadow:
     0 14px 30px -12px rgba(0, 0, 0, 0.7),
     0 4px 10px -4px rgba(0, 0, 0, 0.45);
@@ -49,7 +50,15 @@ html, body {
 
 body.dragging .card { transform: scale(1.015); }
 
-.bg { position: absolute; inset: 0; z-index: -2; }
+.bg { position: absolute; inset: 0; z-index: -2; opacity: var(--glass); }
+
+/* darker cards at night, if that's switched on */
+body.night .card { filter: brightness(0.6); }
+
+body[data-corners="soft"] { --radius: 18px; }
+body[data-corners="sharp"] { --radius: 6px; }
+body[data-font="narrow"] { --font: "Bahnschrift SemiCondensed", Bahnschrift, "Segoe UI", sans-serif; font-family: var(--font); }
+body[data-font="serif"] { font-feature-settings: "lnum"; --font: "Sitka Text", Constantia, Georgia, serif; font-family: var(--font); }
 
 .blob {
   position: absolute;

@@ -35,9 +35,9 @@ class WeatherService extends EventEmitter {
     const { lat, lon } = this.location;
     const url = 'https://api.open-meteo.com/v1/forecast?' + new URLSearchParams({
       latitude: lat, longitude: lon, timezone: 'auto', forecast_days: '7',
-      current: 'temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,wind_speed_10m',
+      current: 'temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,cloud_cover,visibility',
       hourly: 'temperature_2m,weather_code,is_day,precipitation_probability',
-      daily: 'weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset',
+      daily: 'weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_sum',
       temperature_unit: this.units === 'f' ? 'fahrenheit' : 'celsius',
       wind_speed_unit: this.units === 'f' ? 'mph' : 'kmh',
     });
@@ -92,6 +92,8 @@ class WeatherService extends EventEmitter {
   }
 }
 
+const round = v => (typeof v === 'number' ? Math.round(v) : null);
+
 function shape(j, location, units) {
   const c = j.current || {};
   const d = j.daily || {};
@@ -121,6 +123,12 @@ function shape(j, location, units) {
     humidity: c.relative_humidity_2m,
     wind: Math.round(c.wind_speed_10m),
     windUnit: units === 'f' ? 'mph' : 'km/h',
+    windDir: c.wind_direction_10m ?? null,         // degrees, where the wind comes from
+    gusts: round(c.wind_gusts_10m),
+    pressure: round(c.pressure_msl),
+    clouds: c.cloud_cover ?? null,
+    visibility: c.visibility ?? null,              // metres
+    rainToday: d.precipitation_sum ? d.precipitation_sum[0] : null, // mm
     sunrise: d.sunrise ? d.sunrise[0] : null,       // local time at the location, "YYYY-MM-DDTHH:MM"
     sunset: d.sunset ? d.sunset[0] : null,
     tomorrowSunrise: d.sunrise ? d.sunrise[1] : null,

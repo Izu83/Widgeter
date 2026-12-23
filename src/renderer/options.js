@@ -39,7 +39,7 @@
   const local = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
   // ------------------------------------------------------------ per type
-  if (w.type === 'note') {
+  if (w.type === 'note' || w.type === 'note-wide') {
     const f = add(`<div class="field"><label for="t">Your note</label><textarea id="t" placeholder="Write anything…"></textarea></div>`);
     const ta = f.querySelector('textarea');
     ta.value = o.text || '';
@@ -186,7 +186,168 @@
     draw();
   }
 
+  // ------------------------------------------------------------ building blocks for the newer editors
+  /** A labelled input that saves o[key]. Returns the input. */
+  function input(label, key, type, def, attrs = '', host = form) {
+    const f = h(`<div class="field"><label for="f-${key}">${label}</label><input id="f-${key}" type="${type}" ${attrs}></div>`);
+    const inp = f.querySelector('input');
+    inp.value = o[key] ?? def ?? '';
+    inp.addEventListener('input', () => {
+      if (type !== 'number') return save({ [key]: inp.value });
+      const v = Number(inp.value);
+      if (inp.value !== '' && inp.checkValidity()) save({ [key]: v });
+    });
+    host.appendChild(f);
+    return inp;
+  }
+  const row = () => add('<div class="row"></div>');
+  const hint = text => add(`<div class="hint">${text}</div>`);
+
+  /** An editable list. fields: [[key, type, placeholder, extra attributes]]. make() gives a new empty item. */
+  function list(label, fields, max, make, addText, valid, clean = i => i) {
+    const box = add(`<div class="field"><div class="lbl">${label}</div><div class="applist"></div></div>`).querySelector('.applist');
+    const more = add(`<button class="chip addapp">+ ${addText}</button>`);
+    let items = (o.items || []).map(i => ({ ...i }));
+    // rows that aren't filled in yet stay here and aren't saved
+    const commit = () => save({ items: items.filter(valid).map(clean) });
+    const draw = focusLast => {
+      box.innerHTML = '';
+      items.forEach((it, i) => {
+        const r = h(`<div class="approw">${fields.map(([k, type, ph, attrs = '']) => `<input type="${type}" data-k="${k}" placeholder="${ph}" aria-label="${ph}" ${attrs}>`).join('')}<button class="mini del" title="Remove">✕</button></div>`);
+        r.querySelectorAll('input').forEach(inp => {
+          inp.value = it[inp.dataset.k] || '';
+          inp.addEventListener('input', () => { it[inp.dataset.k] = inp.value; commit(); });
+        });
+        r.querySelector('.del').onclick = () => { items.splice(i, 1); commit(); draw(); };
+        box.appendChild(r);
+      });
+      more.disabled = items.length >= max;
+      if (focusLast) box.lastChild.querySelector('input[type=text]').focus();
+    };
+    more.onclick = () => { items.push(make()); draw(true); };
+    if (!items.length) items.push(make());
+    draw();
+  }
+
+  function days(label) {
+    const wrap = add(`<div class="field"><div class="lbl">${label}</div><div class="chips"></div></div>`).querySelector('.chips');
+    let on = o.days || [1, 2, 3, 4, 5];
+    for (const [n, name] of [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']]) {
+      const b = h(`<button class="chip pick">${name}</button>`);
+      const paint = () => { b.classList.toggle('on', on.includes(n)); b.setAttribute('aria-pressed', on.includes(n)); };
+      b.onclick = () => { on = on.includes(n) ? on.filter(d => d !== n) : [...on, n]; save({ days: on }); paint(); };
+      paint();
+      wrap.appendChild(b);
+    }
+  }
+
+  // ------------------------------------------------------------ the newer editors
+  const EDITORS = {
+    since() {
+      input('What are you counting?', 'title', 'text', '', 'maxlength="40" placeholder="Learning guitar, no sugar, us two…"').focus();
+      input('Since', 'date', 'date');
+      hint('A date in the future counts down to it instead.');
+    },
+    dates() {
+      list('Birthdays and dates', [['name', 'text', 'Name', 'maxlength="40"'], ['date', 'date', 'Date']], 20, () => ({ name: '', date: '' }), 'Add a date', i => i.name && i.date);
+      hint('They come back every year. The widget shows the next four.');
+    },
+    workday() {
+      const r = row();
+      input('Start', 'start', 'time', '09:00', '', r);
+      input('End', 'end', 'time', '17:00', '', r);
+      days('Working days');
+    },
+    alarm() {
+      const r = row();
+      input('Time', 'time', 'time', '07:00', '', r);
+      input('Name', 'label', 'text', '', 'maxlength="24" placeholder="Alarm"', r);
+      days('Rings on');
+      seg('Alarm', [[true, 'On'], [false, 'Off']], !!o.on, v => save({ on: v }));
+      hint('Rings with a soft chime for a minute while your PC is on and awake. Click the widget to stop it.');
+    },
+    agenda() {
+      list('Your day', [['time', 'time', 'Time'], ['text', 'text', 'What', 'maxlength="60"']], 20, () => ({ time: '', text: '' }), 'Add something', i => i.time && i.text);
+      seg('Remind me when it’s time', [[true, 'Yes'], [false, 'No']], o.remind !== false, v => save({ remind: v }));
+      hint('The plan repeats every day until you change it.');
+    },
+    habits() {
+      list('Habits', [['name', 'text', 'Read, stretch, walk…', 'maxlength="24"']], 4, () => ({ name: '', done: [] }), 'Add a habit', i => i.name.trim());
+      hint('Click a habit on the widget to tick it for today. The dots are the six days before.');
+    },
+    goal() {
+      input('What’s the goal?', 'title', 'text', '', 'maxlength="40" placeholder="Trip to Japan, 24 books, 500 km…"').focus();
+      const r = row();
+      input('So far', 'now', 'number', 0, 'min="0" step="any"', r);
+      input('Goal', 'target', 'number', 100, 'min="0.01" step="any"', r);
+      const r2 = row();
+      input('Each + adds', 'step', 'number', 1, 'min="0.01" step="any"', r2);
+      input('Unit', 'unit', 'text', '', 'maxlength="8" placeholder="€, km, pages"', r2);
+    },
+    counter() {
+      input('What are you counting?', 'title', 'text', '', 'maxlength="40" placeholder="Books, coffees, days without…"').focus();
+      const r = row();
+      input('Count', 'count', 'number', 0, 'step="any"', r);
+      input('Each tap adds', 'step', 'number', 1, 'min="0.01" step="any"', r);
+    },
+    eyes() {
+      seg('Remind me every', [[15, '15 min'], [20, '20 min'], [30, '30 min'], [45, '45 min'], [60, '1 hour']], o.every || 20, v => save({ every: v, nextAt: Date.now() + v * 60000 }));
+      hint('A common rule is 20-20-20: every 20 minutes, look at something 6 metres (20 feet) away for 20 seconds. Click the ring on the widget to pause. It skips the reminder when you’re already away.');
+    },
+    slideshow() {
+      const f = add('<div class="field"><div class="lbl">Folder</div><div class="hint folder"></div><button class="chip addapp">Choose folder…</button></div>');
+      const show = () => { f.querySelector('.folder').textContent = o.folder || 'No folder chosen yet'; };
+      show();
+      f.querySelector('button').onclick = async () => {
+        await api.act(id, 'folder');
+        const fresh = await api.getWidget(id);
+        if (fresh) { o.folder = (fresh.widget.options || {}).folder; show(); }
+      };
+      seg('New picture every', [[15, '15 s'], [60, '1 min'], [300, '5 min'], [1800, '30 min'], [3600, '1 hour']], o.every || 60, v => save({ every: v }));
+      seg('Order', [['mix', 'Mixed'], ['name', 'By name']], o.order || 'mix', v => save({ order: v }));
+      seg('Fit', [['cover', 'Fill the frame'], ['contain', 'Whole picture']], o.fit || 'cover', v => save({ fit: v }));
+    },
+    links() {
+      // people can leave out the https://
+      const tidy = u => (!u ? '' : /^https?:\/\//i.test(u.trim()) ? u.trim() : 'https://' + u.trim());
+      list('Sites', [['name', 'text', 'Name', 'maxlength="20"'], ['url', 'text', 'example.com', 'maxlength="500" spellcheck="false"']], 6, () => ({ name: '', url: '' }), 'Add a site',
+        i => i.name && /^https?:\/\/[^\s]+\.[^\s]+/i.test(tidy(i.url)), i => ({ ...i, url: tidy(i.url) }));
+      hint('They open in your normal browser.');
+    },
+    async currency() {
+      const data = await api.getData('rates');
+      const codes = Object.keys((data && data.rates) || { EUR: 1, USD: 1, GBP: 1, JPY: 1 }).sort();
+      const names = new Intl.DisplayNames(['en'], { type: 'currency' });
+      const pick = (label, value, onPick, host) => {
+        const f = h(`<div class="field"><label>${label}</label><select>${codes.map(c => `<option value="${c}">${c} · ${names.of(c)}</option>`).join('')}</select></div>`);
+        const s = f.querySelector('select');
+        s.setAttribute('aria-label', label);
+        s.value = value;
+        s.onchange = () => onPick(s.value);
+        host.appendChild(f);
+      };
+      const r = row();
+      input('Amount', 'amount', 'number', 1, 'min="0.01" step="any"', r);
+      pick('From', o.base || 'EUR', v => save({ base: v }), r);
+      const to = (o.to || ['USD', 'GBP', 'JPY']).slice(0, 3);
+      to.forEach((c, i) => pick(['To', 'And', 'And also'][i], c, v => { to[i] = v; save({ to: [...to] }); }, form));
+      hint('European Central Bank reference rates, updated every working day.');
+    },
+    pet() {
+      input('Name', 'name', 'text', 'Biscuit', 'maxlength="16"').focus();
+      seg('Coat', [['ginger', 'Ginger'], ['grey', 'Grey'], ['black', 'Black'], ['cream', 'Cream']], o.coat || 'ginger', v => save({ coat: v }));
+      hint('Click the cat to pet it. It sleeps from ten in the evening to seven in the morning.');
+    },
+    decide() {
+      input('What are you deciding?', 'title', 'text', '', 'maxlength="32" placeholder="Dinner tonight"');
+      const ta = add('<div class="field"><label for="t">Choices, one per line (2 to 10)</label><textarea id="t"></textarea></div>').querySelector('textarea');
+      ta.value = (o.items || ['Pizza', 'Pasta', 'Sushi', 'Tacos', 'Soup', 'Salad']).join('\n');
+      ta.addEventListener('input', () => save({ items: ta.value.split('\n').map(s => s.trim().slice(0, 40)).filter(Boolean).slice(0, 10) }));
+    },
+  };
+  if (EDITORS[w.type]) await EDITORS[w.type]();
+
   // ------------------------------------------------------------ size, for every widget
   const size = w.size || 1;
-  seg('Size', [[0.7, 'Tiny'], [0.85, 'Small'], [1, 'Normal'], [1.15, 'Large']], size, v => api.setSize(id, v));
+  seg('Size', [[0.7, 'Tiny'], [0.85, 'Small'], [1, 'Normal'], [1.15, 'Large'], [1.35, 'Huge']], size, v => api.setSize(id, v));
 })();

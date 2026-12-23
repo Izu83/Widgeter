@@ -29,6 +29,8 @@ contextBridge.exposeInMainWorld('widgeter', {
   shortcutIcon: (id, index) => ipcRenderer.invoke('shortcut:icon', id, index),
   openShortcut: (id, index) => ipcRenderer.send('shortcut:open', id, index),
   pickShortcuts: id => ipcRenderer.invoke('shortcut:pick', id),
+  onRing: on('widget:ring'),
+  act: (id, name, arg) => ipcRenderer.invoke('widget:act', id, name, arg),
 
   // manager window
   getState: () => ipcRenderer.invoke('manager:state'),
@@ -40,6 +42,7 @@ contextBridge.exposeInMainWorld('widgeter', {
   updateSettings: patch => ipcRenderer.invoke('manager:settings', patch),
   searchLocation: q => ipcRenderer.invoke('manager:search-location', q),
   resetLayout: () => ipcRenderer.invoke('manager:reset-layout'),
+  manage: (name, ...args) => ipcRenderer.invoke('manager:do', name, ...args),
   checkUpdates: () => ipcRenderer.send('app:check-updates'),
   installUpdate: () => ipcRenderer.send('app:install-update'),
   open: what => ipcRenderer.send('app:open', what),

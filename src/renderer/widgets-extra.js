@@ -337,6 +337,7 @@
     return { settings: render };
   };
   W['shortcuts-wide'] = W.shortcuts;
+  Object.assign(window.WidgetKit, { clamp, pillSlider, pillHTML });
 
   // ---------------------------------------------------------------- word clock
   // Twelve letters wide. Words are read left to right, top to bottom; the spare letters are just texture.
